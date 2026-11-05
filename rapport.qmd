@@ -77,7 +77,9 @@ L’étude principale comprend quatre groupes indépendants (intensités 0 à 3)
 
 Les analyses centrales portent sur les changements entre le début et la semaine 8, l’évolution répétée du groupe 3 et la reproductibilité descriptive de l’amélioration du niveau 3. Les analyses de distributions complètes, dispersion et sensibilité sont interprétées séparément. Les associations avec l’intensité sont observationnelles.
 
-# Données et aperçu descriptif
+# Question 1 : Quelle image générale se dégage des données ?
+
+## Données et aperçu descriptif
 
 ## Structure et qualité des données
 
@@ -149,7 +151,7 @@ etude_principale |>
 
 Décrire les asymétries, chevauchements, ex æquo, dispersion et valeurs atypiques visibles. Les groupes sont comparés au départ à titre descriptif; un test de significativité initial ne prouverait pas leur équivalence.
 
-# Résultats
+# Question 2 : Les participants du programme intensif se distinguent-ils du groupe témoin ?
 
 ## Intensité 3 comparée au témoin
 
@@ -201,6 +203,8 @@ etude_principale |>
   theme_minimal()
 ```
 
+# Question 3 : Les compétences changent-elles au cours de la formation intensive ?
+
 ## Évolution dans le groupe intensif
 
 ```{r}
@@ -243,7 +247,9 @@ mesures3 |>
 
 Le test de Friedman examine une différence globale entre occasions. Le test apparié début-fin examine le changement; il ne démontre pas à lui seul une progression monotone. La mesure de semaine 4 renseigne sur la trajectoire et permet de repérer une amélioration précoce, tardive ou non monotone.
 
-## Les quatre intensités et la tendance ordonnée
+# Question 4 : Une intensité plus élevée est-elle associée à une amélioration plus importante ?
+
+## Comparaison des quatre intensités et tendance ordonnée
 
 ```{r}
 # Kruskal-Wallis compare les rangs dans quatre groupes indépendants. Une différence
@@ -272,6 +278,8 @@ cor.test(
 
 Kruskal–Wallis recherche une différence entre au moins deux distributions de rangs; il ne teste pas spécifiquement une tendance. Spearman et Kendall quantifient une association ordonnée, avec des sensibilités différentes aux ex æquo et au codage de l’intensité. Décrire une analyse de sensibilité aux valeurs atypiques à partir des graphiques et d’une mesure robuste choisie par l’équipe. Ne pas appeler ces associations des effets causaux.
 
+# Question 5 : Les conclusions changent-elles selon les hypothèses de l’analyse ?
+
 ## Sensibilité : intensités 2 et 3
 
 ```{r}
@@ -294,6 +302,8 @@ resume(niveau3_chg) |>
 ```
 
 Welch compare les moyennes sans supposer l’égalité des variances; son interprétation repose sur l’indépendance et une approximation adéquate de la distribution d’échantillonnage des moyennes. Le test de Wilcoxon compare les rangs et n’est pas, en général, un test de différence de médianes sans hypothèse de formes comparables. Comparer estimations, incertitude, distributions et signification pratique; une divergence de valeurs-p ne désigne pas automatiquement une méthode supérieure.
+
+# Question 6 : Les résultats de la formation intensive se retrouvent-ils dans une nouvelle cohorte ?
 
 ## Cohorte indépendante de validation et bootstrap
 
@@ -345,15 +355,19 @@ tibble(
 
 L’intervalle percentile décrit l’incertitude de la médiane de la cohorte de validation sous le rééchantillonnage empirique. Comparer des médianes de changement définies de la même façon. La proximité des estimations n’établit pas leur égalité; la seconde cohorte renseigne sur la reproductibilité du niveau 3, pas sur les contrastes entre intensités.
 
-# Discussion critique
+# Question 7 : Quelle recommandation présenteriez-vous au comité ?
+
+## Discussion critique
 
 À compléter en reliant les résultats aux questions scientifiques. Distinguer localisation, distribution complète, dispersion, changement individuel, comparaison globale des occasions et tendance ordonnée. Discuter les hypothèses, les ex æquo, les valeurs atypiques, les comparaisons multiples, la portée exploratoire et les limites de généralisation et d’inférence causale.
 
-# Recommandations au comité
+## Recommandations au comité
 
 1. **Décision immédiate :** à compléter avec une recommandation proportionnée à la force et à l’incertitude des résultats.
 2. **Étude ultérieure :** proposer une étude qui améliore l’identification de l’effet causal, la précision et/ou le suivi de la réponse selon l’intensité.
 
-# Déclaration d’utilisation de l’IA
+La conclusion doit intégrer les constats des questions précédentes plutôt que les résumer par une succession de valeurs-p. Elle doit distinguer ce qui est étayé de ce qui reste incertain, rappeler les limites d’interprétation et justifier les deux recommandations.
+
+## Déclaration d’utilisation de l’IA
 
 À compléter selon l’utilisation réelle des outils d’IA par l’équipe. Les auteurs demeurent responsables du code, des méthodes, des calculs et des interprétations.
