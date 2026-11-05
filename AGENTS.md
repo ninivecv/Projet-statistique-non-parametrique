@@ -24,3 +24,11 @@ Produire un rapport scientifique reproductible en français pour le projet d'év
 ## Exécution
 
 Le rapport principal est `rapport.qmd`; les données sources sont dans `data/raw/`. Garder les chemins relatifs au dépôt et éviter toute dépendance à un chemin local personnel.
+
+## Protection et préparation des données
+
+- Ne jamais modifier, remplacer ou enregistrer par-dessus un fichier dans `data/raw/`.
+- Conserver les données sources dans `data/raw/` et les fichiers transformés dans `data/processed/`.
+- Après chaque transformation des jeux de données, produire les deux fichiers nommés exactement `data/processed/etude_principale_processed.csv` et `data/processed/cohorte_validation_processed.csv` (mettre à jour les deux pour que le dossier traité reste cohérent).
+- Effectuer les transformations par `scripts/preparer_donnees.R`; faire lire au rapport les fichiers traités, pas les fichiers bruts.
+- Ne jamais inclure les fichiers de `data/raw/` dans un commit. Les fichiers traités peuvent être mis à jour lorsque la transformation change.

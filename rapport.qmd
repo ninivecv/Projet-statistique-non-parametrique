@@ -23,22 +23,19 @@ set.seed(20261105)
 options(width = 100)
 
 etude_principale <- readr::read_csv(
-  "data/raw/etude_principale.csv",
+  "data/processed/etude_principale_processed.csv",
   show_col_types = FALSE
 ) |>
   mutate(
     # Garder l'intensité comme facteur ordonné préserve l'ordre des niveaux.
     # as.numeric() plus bas transforme les niveaux 0 à 3 en rangs 1 à 4.
-    intensite = factor(intensite, levels = 0:3, ordered = TRUE),
-    changement_8 = score_semaine8 - score_initial,
-    changement_4 = score_semaine4 - score_initial
+    intensite = factor(intensite, levels = 0:3, ordered = TRUE)
   )
 
 cohorte_validation <- readr::read_csv(
-  "data/raw/cohorte_validation_bootstrap.csv",
+  "data/processed/cohorte_validation_processed.csv",
   show_col_types = FALSE
-) |>
-  mutate(changement_8 = score_semaine8 - score_initial)
+)
 
 # Ces vérifications font échouer le rendu si les fichiers ne correspondent pas
 # à la structure attendue ou si des identifiants sont répétés.
@@ -80,6 +77,8 @@ Les analyses centrales portent sur les changements entre le début et la semaine
 # Question 1 : Quelle image générale se dégage des données ?
 
 ## Données et aperçu descriptif
+
+Les fichiers de `data/raw/` sont les sources originales et ne sont jamais modifiés. Les jeux destinés aux analyses sont créés par `Rscript scripts/preparer_donnees.R` et enregistrés dans `data/processed/`.
 
 ## Structure et qualité des données
 
