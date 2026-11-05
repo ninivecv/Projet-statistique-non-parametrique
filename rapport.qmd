@@ -104,13 +104,27 @@ etude_principale |>
     names_to = "occasion",
     values_to = "score"
   ) |>
-  ggplot(aes(occasion, score, color = intensite, group = intensite)) +
+  mutate(
+    occasion = factor(
+      occasion,
+      levels = c("score_initial", "score_semaine4", "score_semaine8"),
+      labels = c("Initial", "Semaine 4", "Semaine 8")
+    )
+  ) |>
+  ggplot(
+    aes(
+      x = occasion,
+      y = score,
+      color = intensite,
+      group = interaction(occasion, intensite)
+    )
+  ) +
   geom_boxplot(
     outlier.shape = NA,
-    position = position_dodge(.75)
+    position = position_dodge(.8)
   ) +
   geom_point(
-    position = position_jitterdodge(jitter.width = .12, dodge.width = .75),
+    position = position_jitterdodge(jitter.width = .12, dodge.width = .8),
     alpha = .35
   ) +
   labs(
