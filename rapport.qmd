@@ -22,25 +22,42 @@ library(knitr)
 set.seed(20261105)
 options(width = 100)
 
-etude_principale <- readr::read_csv("data/raw/etude_principale.csv", show_col_types = FALSE) |>
-  mutate(intensite = factor(intensite, levels = 0:3, ordered = TRUE),
-         changement_8 = score_semaine8 - score_initial,
-         changement_4 = score_semaine4 - score_initial)
-cohorte_validation <- readr::read_csv("data/raw/cohorte_validation_bootstrap.csv", show_col_types = FALSE) |>
+etude_principale <- readr::read_csv(
+  "data/raw/etude_principale.csv",
+  show_col_types = FALSE
+) |>
+  mutate(
+    intensite = factor(intensite, levels = 0:3, ordered = TRUE),
+    changement_8 = score_semaine8 - score_initial,
+    changement_4 = score_semaine4 - score_initial
+  )
+
+cohorte_validation <- readr::read_csv(
+  "data/raw/cohorte_validation_bootstrap.csv",
+  show_col_types = FALSE
+) |>
   mutate(changement_8 = score_semaine8 - score_initial)
 
-stopifnot(nrow(etude_principale) == 120L,
-          nrow(cohorte_validation) == 65L,
-          !anyDuplicated(etude_principale$id),
-          !anyDuplicated(cohorte_validation$id),
-          all(etude_principale$score_initial >= 0 & etude_principale$score_initial <= 100),
-          all(cohorte_validation$score_semaine8 >= 0 & cohorte_validation$score_semaine8 <= 100))
+stopifnot(
+  nrow(etude_principale) == 120L,
+  nrow(cohorte_validation) == 65L,
+  !anyDuplicated(etude_principale$id),
+  !anyDuplicated(cohorte_validation$id),
+  all(etude_principale$score_initial >= 0 & etude_principale$score_initial <= 100),
+  all(cohorte_validation$score_semaine8 >= 0 & cohorte_validation$score_semaine8 <= 100)
+)
 
 resume <- function(x) {
-  tibble(n = sum(!is.na(x)), mediane = median(x, na.rm = TRUE),
-         q1 = quantile(x, .25, na.rm = TRUE), q3 = quantile(x, .75, na.rm = TRUE),
-         moyenne = mean(x, na.rm = TRUE), ecart_type = sd(x, na.rm = TRUE),
-         min = min(x, na.rm = TRUE), max = max(x, na.rm = TRUE))
+  tibble(
+    n = sum(!is.na(x)),
+    mediane = median(x, na.rm = TRUE),
+    q1 = quantile(x, .25, na.rm = TRUE),
+    q3 = quantile(x, .75, na.rm = TRUE),
+    moyenne = mean(x, na.rm = TRUE),
+    ecart_type = sd(x, na.rm = TRUE),
+    min = min(x, na.rm = TRUE),
+    max = max(x, na.rm = TRUE)
+  )
 }
 ```
 
@@ -61,7 +78,9 @@ Les analyses centrales portent sur les changements entre le début et la semaine
 ```{r}
 glimpse(etude_principale)
 glimpse(cohorte_validation)
-etude_principale |> count(intensite) |> kable()
+etude_principale |>
+  count(intensite) |>
+  kable()
 ```
 
 Les changements sont calculés comme score après moins score initial; une valeur positive indique une amélioration. Les personnes, et non les mesures temporelles isolées, sont les unités de rééchantillonnage.
@@ -70,24 +89,53 @@ Les changements sont calculés comme score après moins score initial; une valeu
 
 ```{r}
 etude_principale |>
-  pivot_longer(starts_with("score_"), names_to = "occasion", values_to = "score") |>
+  pivot_longer(
+    starts_with("score_"),
+    names_to = "occasion",
+    values_to = "score"
+  ) |>
   ggplot(aes(occasion, score, color = intensite, group = intensite)) +
-  geom_boxplot(outlier.shape = NA, position = position_dodge(.75)) +
-  geom_point(position = position_jitterdodge(jitter.width = .12, dodge.width = .75), alpha = .35) +
-  labs(x = "Occasion", y = "Score (0–100)", color = "Intensité") + theme_minimal()
+  geom_boxplot(
+    outlier.shape = NA,
+    position = position_dodge(.75)
+  ) +
+  geom_point(
+    position = position_jitterdodge(jitter.width = .12, dodge.width = .75),
+    alpha = .35
+  ) +
+  labs(
+    x = "Occasion",
+    y = "Score (0–100)",
+    color = "Intensité"
+  ) +
+  theme_minimal()
 
 etude_principale |>
   ggplot(aes(intensite, changement_8, color = intensite)) +
   geom_hline(yintercept = 0, linetype = 2, color = "grey50") +
-  geom_boxplot(outlier.shape = NA) + geom_jitter(width = .12, alpha = .65) +
-  labs(x = "Intensité", y = "Changement individuel (semaine 8 − initial)") +
-  theme_minimal() + guides(color = "none")
+  geom_boxplot(outlier.shape = NA) +
+  geom_jitter(width = .12, alpha = .65) +
+  labs(
+    x = "Intensité",
+    y = "Changement individuel (semaine 8 − initial)"
+  ) +
+  theme_minimal() +
+  guides(color = "none")
 
 etude_principale |>
   group_by(intensite) |>
-  summarise(across(c(score_initial, score_semaine4, score_semaine8, changement_8),
-                   list(mediane = ~median(.x), q1 = ~quantile(.x, .25), q3 = ~quantile(.x, .75))),
-            .groups = "drop") |> kable(digits = 2)
+  summarise(
+    across(
+      c(score_initial, score_semaine4, score_semaine8, changement_8),
+      list(
+        mediane = ~median(.x),
+        q1 = ~quantile(.x, .25),
+        q3 = ~quantile(.x, .75)
+      )
+    ),
+    .groups = "drop"
+  ) |>
+  kable(digits = 2)
 ```
 
 Décrire les asymétries, chevauchements, ex æquo, dispersion et valeurs atypiques visibles. Les groupes sont comparés au départ à titre descriptif; un test de significativité initial ne prouverait pas leur équivalence.
@@ -110,20 +158,30 @@ median(intensif) - median(temoin)
 ks.test(intensif, temoin, exact = FALSE)
 # Dispersion des scores initiaux: test robuste de Fligner-Killeen, à interpréter
 # avec les graphiques car une différence de localisation peut influencer les distances.
-fligner.test(score_initial ~ intensite,
-             data = filter(etude_principale, intensite %in% c("0", "3")))
+fligner.test(
+  score_initial ~ intensite,
+  data = filter(etude_principale, intensite %in% c("0", "3"))
+)
 ```
 
 Présenter séparément la différence de localisation, les distributions entières et la dispersion initiale. Une valeur-p du test KS ne mesure pas l’ampleur de la différence. Examiner la crédibilité d’un simple déplacement par comparaison graphique des distributions de changements centrées par leur médiane.
 
 ```{r}
-etude_principale |> filter(intensite %in% c("0", "3")) |>
+etude_principale |>
+  filter(intensite %in% c("0", "3")) |>
   group_by(intensite) |>
-  mutate(groupe = intensite,
-         changement_centre = changement_8 - median(changement_8)) |>
+  mutate(
+    groupe = intensite,
+    changement_centre = changement_8 - median(changement_8)
+  ) |>
   ungroup() |>
   ggplot(aes(changement_centre, color = groupe)) +
-  stat_ecdf(linewidth = 1) + labs(x = "Changement recentré sur la médiane", y = "Fonction de répartition empirique", color = "Intensité") +
+  stat_ecdf(linewidth = 1) +
+  labs(
+    x = "Changement recentré sur la médiane",
+    y = "Fonction de répartition empirique",
+    color = "Intensité"
+  ) +
   theme_minimal()
 ```
 
@@ -133,15 +191,30 @@ etude_principale |> filter(intensite %in% c("0", "3")) |>
 niveau3 <- filter(etude_principale, intensite == "3")
 mesures3 <- niveau3 |> select(id, score_initial, score_semaine4, score_semaine8)
 friedman.test(as.matrix(select(mesures3, -id)))
-wilcox.test(niveau3$score_semaine8, niveau3$score_initial,
-            paired = TRUE, exact = FALSE, conf.int = TRUE)
-resume(niveau3$changement_8) |> kable(digits = 2)
+wilcox.test(
+  niveau3$score_semaine8,
+  niveau3$score_initial,
+  paired = TRUE,
+  exact = FALSE,
+  conf.int = TRUE
+)
+resume(niveau3$changement_8) |>
+  kable(digits = 2)
 
-mesures3 |> pivot_longer(-id, names_to = "occasion", values_to = "score") |>
+mesures3 |>
+  pivot_longer(-id, names_to = "occasion", values_to = "score") |>
   ggplot(aes(occasion, score, group = id)) +
-  geom_line(alpha = .35) + geom_point(alpha = .6) +
-  stat_summary(aes(group = 1), fun = median, geom = "line", color = "red", linewidth = 1.2) +
-  labs(x = "Occasion", y = "Score") + theme_minimal()
+  geom_line(alpha = .35) +
+  geom_point(alpha = .6) +
+  stat_summary(
+    aes(group = 1),
+    fun = median,
+    geom = "line",
+    color = "red",
+    linewidth = 1.2
+  ) +
+  labs(x = "Occasion", y = "Score") +
+  theme_minimal()
 ```
 
 Le test de Friedman examine une différence globale entre occasions. Le test apparié début-fin examine le changement; il ne démontre pas à lui seul une progression monotone. La mesure de semaine 4 renseigne sur la trajectoire et permet de repérer une amélioration précoce, tardive ou non monotone.
@@ -149,11 +222,22 @@ Le test de Friedman examine une différence globale entre occasions. Le test app
 ## Les quatre intensités et la tendance ordonnée
 
 ```{r}
-kruskal.test(changement_8 ~ intensite, data = etude_principale)
-cor.test(as.numeric(etude_principale$intensite), etude_principale$changement_8,
-         method = "spearman", exact = FALSE)
-cor.test(as.numeric(etude_principale$intensite), etude_principale$changement_8,
-         method = "kendall", exact = FALSE)
+kruskal.test(
+  changement_8 ~ intensite,
+  data = etude_principale
+)
+cor.test(
+  as.numeric(etude_principale$intensite),
+  etude_principale$changement_8,
+  method = "spearman",
+  exact = FALSE
+)
+cor.test(
+  as.numeric(etude_principale$intensite),
+  etude_principale$changement_8,
+  method = "kendall",
+  exact = FALSE
+)
 ```
 
 Kruskal–Wallis recherche une différence entre au moins deux distributions de rangs; il ne teste pas spécifiquement une tendance. Spearman et Kendall quantifient une association ordonnée, avec des sensibilités différentes aux ex æquo et au codage de l’intensité. Décrire une analyse de sensibilité aux valeurs atypiques à partir des graphiques et d’une mesure robuste choisie par l’équipe. Ne pas appeler ces associations des effets causaux.
@@ -166,8 +250,10 @@ niveau3_chg <- filter(etude_principale, intensite == "3")$changement_8
 welch <- t.test(niveau3_chg, niveau2, var.equal = FALSE)
 welch
 wilcox.test(niveau3_chg, niveau2, exact = FALSE, conf.int = TRUE)
-resume(niveau2) |> mutate(intensite = "2")
-resume(niveau3_chg) |> mutate(intensite = "3")
+resume(niveau2) |>
+  mutate(intensite = "2")
+resume(niveau3_chg) |>
+  mutate(intensite = "3")
 ```
 
 Welch compare les moyennes sans supposer l’égalité des variances; son interprétation repose sur l’indépendance et une approximation adéquate de la distribution d’échantillonnage des moyennes. Le test de Wilcoxon compare les rangs et n’est pas, en général, un test de différence de médianes sans hypothèse de formes comparables. Comparer estimations, incertitude, distributions et signification pratique; une divergence de valeurs-p ne désigne pas automatiquement une méthode supérieure.
@@ -179,24 +265,40 @@ set.seed(20261105)
 B <- 10000L
 # Rééchantillonnage des personnes avec remise; le changement individuel est
 # conservé comme paire observée. Statistique cible: médiane du changement.
-boot_medianes <- replicate(B, median(sample(cohorte_validation$changement_8,
-                                             replace = TRUE)))
+boot_medianes <- replicate(
+  B,
+  median(sample(cohorte_validation$changement_8, replace = TRUE))
+)
 ic_boot <- quantile(boot_medianes, c(.025, .975), names = FALSE)
 est_validation <- median(cohorte_validation$changement_8)
-tibble(n = nrow(cohorte_validation), mediane = est_validation,
-       borne_inf_95 = ic_boot[1], borne_sup_95 = ic_boot[2],
-       repetitions = B, graine = 20261105) |> kable(digits = 2)
+tibble(
+  n = nrow(cohorte_validation),
+  mediane = est_validation,
+  borne_inf_95 = ic_boot[1],
+  borne_sup_95 = ic_boot[2],
+  repetitions = B,
+  graine = 20261105
+) |>
+  kable(digits = 2)
 
 tibble(mediane_bootstrap = boot_medianes) |>
-  ggplot(aes(mediane_bootstrap)) + geom_histogram(bins = 35, color = "white") +
+  ggplot(aes(mediane_bootstrap)) +
+  geom_histogram(bins = 35, color = "white") +
   geom_vline(xintercept = est_validation, color = "red", linewidth = 1) +
   geom_vline(xintercept = ic_boot, color = "blue", linetype = 2) +
-  labs(x = "Médiane bootstrap du changement", y = "Nombre de réplications") + theme_minimal()
+  labs(
+    x = "Médiane bootstrap du changement",
+    y = "Nombre de réplications"
+  ) +
+  theme_minimal()
 
 est_principale <- median(niveau3$changement_8)
-tibble(cohorte = c("Étude principale, niveau 3", "Validation indépendante"),
-       n = c(length(niveau3$changement_8), nrow(cohorte_validation)),
-       mediane_changement = c(est_principale, est_validation)) |> kable(digits = 2)
+tibble(
+  cohorte = c("Étude principale, niveau 3", "Validation indépendante"),
+  n = c(length(niveau3$changement_8), nrow(cohorte_validation)),
+  mediane_changement = c(est_principale, est_validation)
+) |>
+  kable(digits = 2)
 ```
 
 L’intervalle percentile décrit l’incertitude de la médiane de la cohorte de validation sous le rééchantillonnage empirique. Comparer des médianes de changement définies de la même façon. La proximité des estimations n’établit pas leur égalité; la seconde cohorte renseigne sur la reproductibilité du niveau 3, pas sur les contrastes entre intensités.
