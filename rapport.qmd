@@ -27,6 +27,8 @@ etude_principale <- readr::read_csv(
   show_col_types = FALSE
 ) |>
   mutate(
+    # Garder l'intensité comme facteur ordonné préserve l'ordre des niveaux.
+    # as.numeric() plus bas transforme les niveaux 0 à 3 en rangs 1 à 4.
     intensite = factor(intensite, levels = 0:3, ordered = TRUE),
     changement_8 = score_semaine8 - score_initial,
     changement_4 = score_semaine4 - score_initial
@@ -38,6 +40,8 @@ cohorte_validation <- readr::read_csv(
 ) |>
   mutate(changement_8 = score_semaine8 - score_initial)
 
+# Ces vérifications font échouer le rendu si les fichiers ne correspondent pas
+# à la structure attendue ou si des identifiants sont répétés.
 stopifnot(
   nrow(etude_principale) == 120L,
   nrow(cohorte_validation) == 65L,
@@ -48,6 +52,8 @@ stopifnot(
 )
 
 resume <- function(x) {
+  # Résumé robuste de base : médiane et quartiles décrivent le centre et
+  # la dispersion sans supposer une distribution normale.
   tibble(
     n = sum(!is.na(x)),
     mediane = median(x, na.rm = TRUE),
@@ -88,6 +94,9 @@ Les changements sont calculés comme score après moins score initial; une valeu
 ## Compétences et changements
 
 ```{r}
+# Les scores sont mesurés plusieurs fois chez les mêmes personnes. Le format
+# long sert aux graphiques; les tests entre intensités utilisent ensuite les
+# changements calculés une fois par personne.
 etude_principale |>
   pivot_longer(
     starts_with("score_"),
@@ -148,16 +157,21 @@ Décrire les asymétries, chevauchements, ex æquo, dispersion et valeurs atypiq
 temoin <- filter(etude_principale, intensite == "0")$changement_8
 intensif <- filter(etude_principale, intensite == "3")$changement_8
 
-# Décalage de localisation fondé sur les rangs; l'interprétation comme décalage
-# de localisation exige des distributions de forme comparable.
+# Wilcoxon-Mann-Whitney compare les rangs de deux groupes indépendants.
+# Il teste une différence de distribution; on peut l'interpréter comme un
+# décalage de localisation seulement si les formes des distributions sont
+# assez comparables. exact = FALSE utilise l'approximation qui accepte les ex æquo.
 wilcox.test(intensif, temoin, exact = FALSE, conf.int = TRUE)
-# Différence de médianes observées: estimation descriptive (IC bootstrap à ajouter si retenu).
+# Écart entre médianes observées : estimation descriptive, distincte de
+# l'estimateur de décalage de Hodges-Lehmann fourni par le test ci-dessus.
 median(intensif) - median(temoin)
-# Comparaison des distributions entières; l'approximation KS classique est
-# affectée par les ex æquo, donc résultat à traiter avec prudence.
+# Kolmogorov-Smirnov compare les fonctions de répartition empiriques, donc les
+# distributions entières et pas seulement leur centre. Les ex æquo contreviennent
+# à l'hypothèse de continuité de sa calibration classique : interpréter prudemment.
 ks.test(intensif, temoin, exact = FALSE)
-# Dispersion des scores initiaux: test robuste de Fligner-Killeen, à interpréter
-# avec les graphiques car une différence de localisation peut influencer les distances.
+# Fligner-Killeen compare la dispersion entre groupes à partir des écarts à la
+# médiane. Il est moins sensible à la non-normalité que plusieurs tests de variance,
+# mais une différence de centre peut encore influer sur les distances observées.
 fligner.test(
   score_initial ~ intensite,
   data = filter(etude_principale, intensite %in% c("0", "3"))
@@ -167,6 +181,8 @@ fligner.test(
 Présenter séparément la différence de localisation, les distributions entières et la dispersion initiale. Une valeur-p du test KS ne mesure pas l’ampleur de la différence. Examiner la crédibilité d’un simple déplacement par comparaison graphique des distributions de changements centrées par leur médiane.
 
 ```{r}
+# Recentrer chaque groupe sur sa propre médiane aide à juger visuellement si les
+# distributions ont une forme semblable et diffèrent surtout par leur localisation.
 etude_principale |>
   filter(intensite %in% c("0", "3")) |>
   group_by(intensite) |>
@@ -190,7 +206,15 @@ etude_principale |>
 ```{r}
 niveau3 <- filter(etude_principale, intensite == "3")
 mesures3 <- niveau3 |> select(id, score_initial, score_semaine4, score_semaine8)
+
+# Friedman est l'équivalent non paramétrique d'une comparaison globale à mesures
+# répétées. Chaque ligne représente une personne et chaque colonne une occasion;
+# le test tient compte de l'appariement, sans indiquer à lui seul quelles occasions diffèrent.
 friedman.test(as.matrix(select(mesures3, -id)))
+
+# Le Wilcoxon apparié utilise le signe et le rang des différences individuelles.
+# paired = TRUE est essentiel puisque les deux scores viennent des mêmes personnes.
+# Le test ne décrit pas à lui seul la trajectoire entre les deux occasions.
 wilcox.test(
   niveau3$score_semaine8,
   niveau3$score_initial,
@@ -222,10 +246,16 @@ Le test de Friedman examine une différence globale entre occasions. Le test app
 ## Les quatre intensités et la tendance ordonnée
 
 ```{r}
+# Kruskal-Wallis compare les rangs dans quatre groupes indépendants. Une différence
+# globale ne précise ni la paire qui diffère ni l'existence d'une tendance croissante.
 kruskal.test(
   changement_8 ~ intensite,
   data = etude_principale
 )
+
+# Spearman mesure l'association monotone à partir des rangs. Kendall tau-b mesure
+# la concordance des paires et ajuste explicitement les ex æquo; les deux résumés
+# répondent à une question ordonnée et non à une différence causale.
 cor.test(
   as.numeric(etude_principale$intensite),
   etude_principale$changement_8,
@@ -247,8 +277,15 @@ Kruskal–Wallis recherche une différence entre au moins deux distributions de 
 ```{r}
 niveau2 <- filter(etude_principale, intensite == "2")$changement_8
 niveau3_chg <- filter(etude_principale, intensite == "3")$changement_8
+
+# Welch compare les moyennes de groupes indépendants sans imposer l'égalité des
+# variances. Les observations doivent rester indépendantes; avec 30 par groupe,
+# inspecter les distributions et les valeurs atypiques avant d'interpréter le test.
 welch <- t.test(niveau3_chg, niveau2, var.equal = FALSE)
 welch
+
+# Comparaison non paramétrique des rangs. Sans formes de distribution similaires,
+# son résultat ne doit pas être décrit comme un simple test de médianes.
 wilcox.test(niveau3_chg, niveau2, exact = FALSE, conf.int = TRUE)
 resume(niveau2) |>
   mutate(intensite = "2")
@@ -263,14 +300,19 @@ Welch compare les moyennes sans supposer l’égalité des variances; son interp
 ```{r}
 set.seed(20261105)
 B <- 10000L
-# Rééchantillonnage des personnes avec remise; le changement individuel est
-# conservé comme paire observée. Statistique cible: médiane du changement.
+# Le bootstrap tire des personnes avec remise. Puisque le changement est calculé
+# au niveau individuel, rééchantillonner ces changements revient à rééchantillonner
+# les lignes complètes avant de recalculer la statistique. On estime ici la médiane
+# du changement, et non une différence entre les cohortes.
 boot_medianes <- replicate(
   B,
   median(sample(cohorte_validation$changement_8, replace = TRUE))
 )
 ic_boot <- quantile(boot_medianes, c(.025, .975), names = FALSE)
 est_validation <- median(cohorte_validation$changement_8)
+# L'intervalle percentile prend les quantiles 2,5 % et 97,5 % des médianes bootstrap.
+# Il quantifie l'incertitude d'échantillonnage sous le modèle empirique; il ne crée
+# pas de nouvelles observations et ne prouve pas l'égalité des cohortes.
 tibble(
   n = nrow(cohorte_validation),
   mediane = est_validation,
