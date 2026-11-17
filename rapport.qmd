@@ -20,7 +20,7 @@ library(tidyverse)
 library(knitr)
 
 set.seed(20261105)
-options(width = 100)
+options(width = 100) # largeur d’affichage d’environ 100 caractères dans les sorties 
 
 etude_principale <- readr::read_csv(
   "data/processed/etude_principale_processed.csv",
@@ -28,7 +28,6 @@ etude_principale <- readr::read_csv(
 ) |>
   mutate(
     # Garder l'intensité comme facteur ordonné préserve l'ordre des niveaux.
-    # as.numeric() plus bas transforme les niveaux 0 à 3 en rangs 1 à 4.
     intensite = factor(intensite, levels = 0:3, ordered = TRUE)
   )
 
@@ -67,10 +66,20 @@ resume <- function(x) {
 # Résumé exécutif
 
 > À compléter après examen des résultats : réponse au mandat, résultat central, incertitudes et recommandation. Ne pas conclure à un effet causal à partir de ces données seules.
+>
+> -   la réponse générale au mandat;
+>
+> -   le résultat le plus important et son ampleur;
+>
+> -   les principales incertitudes et limites;
+>
+> -   votre recommandation au comité.
 
 # Problématique et plan d’analyse
 
-L’étude principale comprend quatre groupes indépendants (intensités 0 à 3), chacun mesuré aux semaines 0, 4 et 8. Les changements au sein d’une personne sont appariés; les comparaisons entre intensités sont indépendantes. La cohorte de validation comprend 65 nouvelles personnes de niveau 3 et ne permet pas de comparer les quatre niveaux.
+Le comité souhaite déterminer si les résultats justifient la poursuite du programme, quelle intensité semble la plus prometteuse et quelles incertitudes persistent. Pour éclairer cette décision, nous analysons les scores de compétence, de 0 à 100, recueillis auprès de 120 personnes réparties entre quatre intensités et de 65 nouvelles personnes ayant suivi l’intensité 3. Les données sont simulées à des fins pédagogiques. La cohorte de validation permet d’examiner la reproductibilité des résultats du niveau 3, mais pas de comparer les quatre intensités.
+
+L’étude principale se divise en quatre groupes distincts (intensités 0 à 3), évalués aux semaines 0, 4 et 8. Les changements au sein d’une personne sont appariés, tandis que les comparaisons entre intensités sont indépendantes. La cohorte de validation comprend 65 nouvelles personnes de niveau 3 et ne permet pas de comparer les quatre niveaux.
 
 Les analyses centrales portent sur les changements entre le début et la semaine 8, l’évolution répétée du groupe 3 et la reproductibilité descriptive de l’amélioration du niveau 3. Les analyses de distributions complètes, dispersion et sensibilité sont interprétées séparément. Les associations avec l’intensité sont observationnelles.
 
@@ -78,7 +87,7 @@ Les analyses centrales portent sur les changements entre le début et la semaine
 
 ## Données et aperçu descriptif
 
-Les fichiers de `data/raw/` sont les sources originales et ne sont jamais modifiés. Les jeux destinés aux analyses sont créés par `Rscript scripts/preparer_donnees.R` et enregistrés dans `data/processed/`.
+Les fichiers de `data/raw/` sont les sources originales et ne sont jamais modifiés. Les jeux destinés aux analyses sont créés par `scripts/preparer_donnees.R` et enregistrés dans `data/processed/`.
 
 ## Structure et qualité des données
 
@@ -90,14 +99,22 @@ etude_principale |>
   kable()
 ```
 
-Les changements sont calculés comme score après moins score initial; une valeur positive indique une amélioration. Les personnes, et non les mesures temporelles isolées, sont les unités de rééchantillonnage.
+Le changement de chaque personne se calcule en soustrayant son score avant la formation de son score après. Par exemple, si une personne obtient 60 avant et 68 après, son changement est de 68 − 60 = +8 points, ce qui indique une amélioration.
+
+Pour le bootstrap, on tire au hasard des personnes en gardant ensemble leurs mesures avant et après. On ne mélange pas séparément les scores de départ et d’arrivée, car chaque paire correspond à une même personne.
 
 ## Compétences et changements
 
 ```{r}
 # Les scores sont mesurés plusieurs fois chez les mêmes personnes. Le format
-# long sert aux graphiques; les tests entre intensités utilisent ensuite les
+# long sert aux graphiques et les tests entre intensités utilisent ensuite les
 # changements calculés une fois par personne.
+
+
+# Les scores sont répartis dans trois colonnes, une pour chaque moment de mesure.
+# pivot_longer() les rassemble en deux colonnes : l'occasion et le score.
+# Ainsi, chaque personne aura une ligne par moment de mesure, ce qui facilite le graphique.
+
 etude_principale |>
   pivot_longer(
     starts_with("score_"),
@@ -128,6 +145,7 @@ etude_principale |>
     alpha = .35
   ) +
   labs(
+    title = "Scores de compétence selon le moment de mesure et l’intensité",
     x = "Occasion",
     y = "Score (0–100)",
     color = "Intensité"
@@ -140,6 +158,7 @@ etude_principale |>
   geom_boxplot(outlier.shape = NA) +
   geom_jitter(width = .12, alpha = .65) +
   labs(
+    title = "Changement individuel du score après huit semaines selon l’intensité",
     x = "Intensité",
     y = "Changement individuel (semaine 8 − initial)"
   ) +
@@ -162,7 +181,15 @@ etude_principale |>
   kable(digits = 2)
 ```
 
-Décrire les asymétries, chevauchements, ex æquo, dispersion et valeurs atypiques visibles. Les groupes sont comparés au départ à titre descriptif; un test de significativité initial ne prouverait pas leur équivalence.
+#### Premier graphique : scores selon l’occasion et l’intensité 
+
+Avant la formation, les médianes des quatre groupes sont assez proches, autour de 60 à 65 points, et les boîtes se chevauchent largement. Les distributions restent toutefois dispersées et comportent des scores très bas, notamment autour de 27 à 35 points. Aux semaines 4 et 8, les distributions se déplacent généralement vers le haut aux intensités 2 et 3. Le groupe 3 montre aussi une dispersion importante et quelques scores éloignés du reste. Les points se chevauchant ou se rapprochant peuvent indiquer des scores ex æquo, mais le graphique seul ne permet pas de les compter. Précision : les points indiquent les observations individuelles.
+
+#### Deuxième graphique : changements individuels après huit semaines 
+
+La médiane du changement augmente avec l’intensité. En effet, elle est près de zéro pour le groupe 0, puis devient progressivement positive dans les groupes 1, 2 et 3. Les boîtes et les points montrent des chevauchements, surtout entre les groupes voisins. Les changements sont très dispersés dans les groupes 0 et 1 et les groupes 0 à 2 présentent aussi quelques améliorations particulièrement fortes. Le groupe 3 a une boîte centrale resserrée, mais il présente une amélioration élevée et une personne dont le score a légèrement diminué. La position des points permet de voir les observations proches, mais pas de confirmer précisément les ex æquo.
+
+Au départ, la proximité visuelle des médianes et le chevauchement des distributions suggèrent que les groupes ont des niveaux de compétence initiaux assez semblables. Cependant, cela reste une observation descriptive. Même un test initial non significatif ne prouverait pas que les groupes sont équivalents.
 
 # Question 2 : Les participants du programme intensif se distinguent-ils du groupe témoin ?
 
@@ -172,21 +199,30 @@ Décrire les asymétries, chevauchements, ex æquo, dispersion et valeurs atypiq
 temoin <- filter(etude_principale, intensite == "0")$changement_8
 intensif <- filter(etude_principale, intensite == "3")$changement_8
 
-# Wilcoxon-Mann-Whitney compare les rangs de deux groupes indépendants.
-# Il teste une différence de distribution; on peut l'interpréter comme un
-# décalage de localisation seulement si les formes des distributions sont
-# assez comparables. exact = FALSE utilise l'approximation qui accepte les ex æquo.
+# Si les deux distributions ont des formes et des dispersions semblables,
+# un résultat significatif indique que les changements d'un groupe tendent
+# à être plus élevés que ceux de l'autre.
+
+# exact = FALSE utilise l'approximation qui accepte les ex æquo.
+
 wilcox.test(intensif, temoin, exact = FALSE, conf.int = TRUE)
+
+
 # Écart entre médianes observées : estimation descriptive, distincte de
 # l'estimateur de décalage de Hodges-Lehmann fourni par le test ci-dessus.
+
 median(intensif) - median(temoin)
+
+
 # Kolmogorov-Smirnov compare les fonctions de répartition empiriques, donc les
-# distributions entières et pas seulement leur centre. Les ex æquo contreviennent
-# à l'hypothèse de continuité de sa calibration classique : interpréter prudemment.
+# distributions entières et pas seulement leur centre. La valeur-p classique de ce test est moins fiable lorsque plusieurs personnes ont exactement le même changement.
 ks.test(intensif, temoin, exact = FALSE)
+
+
 # Fligner-Killeen compare la dispersion entre groupes à partir des écarts à la
-# médiane. Il est moins sensible à la non-normalité que plusieurs tests de variance,
+# médiane. Il est moins sensible à la non-normalité que plusieurs tests de variance
 # mais une différence de centre peut encore influer sur les distances observées.
+
 fligner.test(
   score_initial ~ intensite,
   data = filter(etude_principale, intensite %in% c("0", "3"))
@@ -198,6 +234,7 @@ Présenter séparément la différence de localisation, les distributions entiè
 ```{r}
 # Recentrer chaque groupe sur sa propre médiane aide à juger visuellement si les
 # distributions ont une forme semblable et diffèrent surtout par leur localisation.
+
 etude_principale |>
   filter(intensite %in% c("0", "3")) |>
   group_by(intensite) |>
@@ -209,12 +246,18 @@ etude_principale |>
   ggplot(aes(changement_centre, color = groupe)) +
   stat_ecdf(linewidth = 1) +
   labs(
+    title = "Fonction de répartition empirique selon le changement recentré sur \n la médiane",
     x = "Changement recentré sur la médiane",
     y = "Fonction de répartition empirique",
     color = "Intensité"
   ) +
-  theme_minimal()
+  theme_minimal()+
+  theme(
+    plot.title = element_text(hjust = 0.5)
+  )
 ```
+
+Interprétation du graphique.
 
 # Question 3 : Les compétences changent-elles au cours de la formation intensive ?
 
@@ -276,13 +319,13 @@ kruskal.test(
 # la concordance des paires et ajuste explicitement les ex æquo; les deux résumés
 # répondent à une question ordonnée et non à une différence causale.
 cor.test(
-  as.numeric(etude_principale$intensite),
+  as.numeric(etude_principale$intensite),  # transforme les niveaux 0 à 3 en rangs 1 à 4.
   etude_principale$changement_8,
   method = "spearman",
   exact = FALSE
 )
 cor.test(
-  as.numeric(etude_principale$intensite),
+  as.numeric(etude_principale$intensite), 
   etude_principale$changement_8,
   method = "kendall",
   exact = FALSE
@@ -376,8 +419,8 @@ L’intervalle percentile décrit l’incertitude de la médiane de la cohorte d
 
 ## Recommandations au comité
 
-1. **Décision immédiate :** à compléter avec une recommandation proportionnée à la force et à l’incertitude des résultats.
-2. **Étude ultérieure :** proposer une étude qui améliore l’identification de l’effet causal, la précision et/ou le suivi de la réponse selon l’intensité.
+1.  **Décision immédiate :** à compléter avec une recommandation proportionnée à la force et à l’incertitude des résultats.
+2.  **Étude ultérieure :** proposer une étude qui améliore l’identification de l’effet causal, la précision et/ou le suivi de la réponse selon l’intensité.
 
 La conclusion doit intégrer les constats des questions précédentes plutôt que les résumer par une succession de valeurs-p. Elle doit distinguer ce qui est étayé de ce qui reste incertain, rappeler les limites d’interprétation et justifier les deux recommandations.
 

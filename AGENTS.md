@@ -6,11 +6,10 @@ Produire un rapport scientifique reproductible en français pour le projet d'év
 
 ## Travail avec Git
 
-- Codex peut créer un commit local lorsque le travail demandé est prêt.
+- Ne jamais créer de commit, même local. Laisser les modifications non commitées pour que l’utilisatrice puisse les examiner et décider elle-même de la suite.
 - Ne jamais exécuter `git push`, `git pull`, `git fetch`, ouvrir une PR, ni modifier la configuration distante.
-- Avant un commit, examiner `git status` et le diff. Ne committer que les fichiers produits ou explicitement modifiés pour la tâche.
-- Ne jamais inclure les données brutes, `.Rhistory`, `.RData`, `.Rproj.user`, `.DS_Store`, ni les sorties générées sauf demande explicite.
-- Utiliser un message de commit descriptif en français ou selon le style existant.
+- Avant de modifier des fichiers, examiner `git status` et le diff afin de préserver les changements existants. Ne pas ajouter de fichiers à l’index Git.
+- Ne jamais inclure les données brutes, `.Rhistory`, `.RData`, `.Rproj.user`, `.DS_Store`, ni les sorties générées dans un commit.
 
 ## Méthodes et interprétation
 

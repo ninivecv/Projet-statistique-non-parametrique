@@ -1,5 +1,5 @@
 # Prépare les jeux de données d'analyse sans modifier les fichiers sources.
-# Exécuter depuis la racine du projet : Rscript scripts/preparer_donnees.R
+# Exécuter depuis la racine du projet :  scripts/preparer_donnees.R
 
 library(readr)
 library(dplyr)
