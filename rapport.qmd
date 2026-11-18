@@ -181,11 +181,11 @@ etude_principale |>
   kable(digits = 2)
 ```
 
-#### Premier graphique : scores selon l’occasion et l’intensité 
+#### Premier graphique : scores selon l’occasion et l’intensité
 
 Avant la formation, les médianes des quatre groupes sont assez proches, autour de 60 à 65 points, et les boîtes se chevauchent largement. Les distributions restent toutefois dispersées et comportent des scores très bas, notamment autour de 27 à 35 points. Aux semaines 4 et 8, les distributions se déplacent généralement vers le haut aux intensités 2 et 3. Le groupe 3 montre aussi une dispersion importante et quelques scores éloignés du reste. Les points se chevauchant ou se rapprochant peuvent indiquer des scores ex æquo, mais le graphique seul ne permet pas de les compter. Précision : les points indiquent les observations individuelles.
 
-#### Deuxième graphique : changements individuels après huit semaines 
+#### Deuxième graphique : changements individuels après huit semaines
 
 La médiane du changement augmente avec l’intensité. En effet, elle est près de zéro pour le groupe 0, puis devient progressivement positive dans les groupes 1, 2 et 3. Les boîtes et les points montrent des chevauchements, surtout entre les groupes voisins. Les changements sont très dispersés dans les groupes 0 et 1 et les groupes 0 à 2 présentent aussi quelques améliorations particulièrement fortes. Le groupe 3 a une boîte centrale resserrée, mais il présente une amélioration élevée et une personne dont le score a légèrement diminué. La position des points permet de voir les observations proches, mais pas de confirmer précisément les ex æquo.
 
@@ -220,8 +220,7 @@ ks.test(intensif, temoin, exact = FALSE)
 
 
 # Fligner-Killeen compare la dispersion entre groupes à partir des écarts à la
-# médiane. Il est moins sensible à la non-normalité que plusieurs tests de variance
-# mais une différence de centre peut encore influer sur les distances observées.
+# médiane. Il est moins sensible à la non-normalité que plusieurs tests de variance.
 
 fligner.test(
   score_initial ~ intensite,
@@ -229,7 +228,25 @@ fligner.test(
 )
 ```
 
-Présenter séparément la différence de localisation, les distributions entières et la dispersion initiale. Une valeur-p du test KS ne mesure pas l’ampleur de la différence. Examiner la crédibilité d’un simple déplacement par comparaison graphique des distributions de changements centrées par leur médiane.
+### Différence de localisation
+
+Le test de Wilcoxon-Mann-Whitney donne une différence statistiquement significative entre les changements des groupes d’intensité 0 et 3 (*W* = 812; *p* = 9,034 × 10⁻⁸). Cette très petite valeur-p indique que les rangs observés seraient très inhabituels si les deux groupes avaient la même distribution de changements. Elle ne signifie pas qu’il y a 9,034 × 10⁻⁸ % de chances que les groupes soient identiques.
+
+L’estimation du décalage de Hodges-Lehmann est de **7,70 points**, avec un intervalle de confiance à 95 % de **\[5,90; 9,40\]**. Elle se calcule à partir de toutes les différences possibles entre un changement du groupe 3 et un changement du groupe 0, puis en prend la médiane. Autrement dit, elle estime que le groupe 3 est décalé vers des changements plus élevés d’environ 7,70 points. L’intervalle indique que, sous les hypothèses du modèle de décalage, les valeurs compatibles avec les données vont d’environ 5,90 à 9,40 points. Comme cet intervalle ne contient pas zéro, il concorde avec une différence positive entre les groupes.
+
+L’écart entre les médianes observées est aussi positif : **6,85 points**. Ces deux nombres sont des estimations différentes. En effet, l’écart des médianes soustrait la médiane du groupe 0 de celle du groupe 3, tandis que l’estimation de Hodges-Lehmann prend la médiane de toutes les différences possibles entre les observations des deux groupes. Le premier résume directement les centres observés alors que le second estime un décalage à partir des comparaisons croisées entre groupes. Ils peuvent donc avoir des valeurs différentes, notamment si les distributions sont asymétriques ou n’ont pas exactement la même forme.
+
+Les résultats indiquent que les changements du groupe 3 tendent à être plus élevés, car l’estimation du décalage est positive, son intervalle de confiance est entièrement au-dessus de zéro et l’écart entre les médianes observées va dans le même sens. Toutefois, si les formes des distributions diffèrent, le résultat du test ne s’interprète pas uniquement comme un décalage du centre. Enfin, cette comparaison montre une différence observée entre les groupes, mais elle ne prouve pas que l’intensité 3 a causé cette différence.
+
+### Distributions entières
+
+Le test de Kolmogorov-Smirnov détecte une différence entre les distributions complètes (*D* = 0,867; *p* ≈ 3,273 × 10⁻¹⁰). La statistique *D* = 0,867 est très élevée, près de son maximum possible de 1. Cela signifie qu’au point où les courbes sont le plus éloignées, les proportions cumulées des deux groupes diffèrent d’environ 87 points de pourcentage. La très petite valeur-p indique une forte évidence que les distributions diffèrent, tandis que la statistique *D* décrit l’ampleur de leur écart maximal. Ici, *D* mesure la plus grande distance verticale entre les deux fonctions de répartition empiriques. La valeur-p est approximative, comme l'indique l’avertissement du test concernant la présence d’ex æquo.
+
+### Dispersion des scores initiaux
+
+Le test de Fligner-Killeen compare la dispersion des scores initiaux entre les groupes 0 et 3. Il mesure, pour chaque personne, la distance entre son score initial et la médiane de son propre groupe, puis compare ces distances. Ici, la statistique χ² est presque nulle (*χ²* = 0,00012) et la valeur-p est très élevée (*p* = 0,991). Les données ne montrent donc pas de différence détectable de dispersion initiale entre les deux groupes.
+
+Cela ne prouve pas que leurs dispersions sont identiques, car un test non significatif ne démontre pas l’équivalence. En effet, avec des échantillons de taille limitée, de petites différences peuvent passer inaperçues.
 
 ```{r}
 # Recentrer chaque groupe sur sa propre médiane aide à juger visuellement si les
@@ -257,7 +274,9 @@ etude_principale |>
   )
 ```
 
-Interprétation du graphique.
+Le graphique soustrait la médiane de chaque groupe à ses changements. Les deux courbes se rapprochent donc de 0 au centre par construction. Elles se chevauchent assez bien dans la partie centrale, mais divergent dans les extrémités. Effectivement, le groupe 0 (violet) montre notamment davantage de valeurs très basses et une valeur maximale plus éloignée. Le groupe 3 (jaune) présente une étendue plus courte du côté supérieur. Les formes ne paraissent donc pas parfaitement identiques après recentrage.
+
+Ensemble, les résultats indiquent un changement généralement plus élevé dans le groupe 3, mais le graphique recentré suggère que les différences ne se résument peut-être pas à un simple déplacement uniforme. Ces comparaisons décrivent une association entre les groupes. Cependant, elles ne démontrent pas, à elles seules, un effet causal de la formation.
 
 # Question 3 : Les compétences changent-elles au cours de la formation intensive ?
 
