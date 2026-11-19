@@ -286,14 +286,14 @@ Ensemble, les résultats indiquent un changement généralement plus élevé dan
 niveau3 <- filter(etude_principale, intensite == "3")
 mesures3 <- niveau3 |> select(id, score_initial, score_semaine4, score_semaine8)
 
-# Friedman est l'équivalent non paramétrique d'une comparaison globale à mesures
-# répétées. Chaque ligne représente une personne et chaque colonne une occasion;
-# le test tient compte de l'appariement, sans indiquer à lui seul quelles occasions diffèrent.
+# Friedman est l'équivalent non paramétrique d'une ANOVA à mesures répétées. Chaque ligne représente une personne et chaque colonne à une condition ou un moment de mesure. Le test tient compte de l'appariement, sans indiquer à lui seul quelles occasions diffèrent.
+
 friedman.test(as.matrix(select(mesures3, -id)))
 
 # Le Wilcoxon apparié utilise le signe et le rang des différences individuelles.
 # paired = TRUE est essentiel puisque les deux scores viennent des mêmes personnes.
-# Le test ne décrit pas à lui seul la trajectoire entre les deux occasions.
+# Le test n'indique pas comment les valeurs évoluent d'une occasion à l'autre (hausse, baisse, forme de la courbe).
+
 wilcox.test(
   niveau3$score_semaine8,
   niveau3$score_initial,
@@ -320,7 +320,15 @@ mesures3 |>
   theme_minimal()
 ```
 
-Le test de Friedman examine une différence globale entre occasions. Le test apparié début-fin examine le changement; il ne démontre pas à lui seul une progression monotone. La mesure de semaine 4 renseigne sur la trajectoire et permet de repérer une amélioration précoce, tardive ou non monotone.
+Le test de Friedman compare les scores des mêmes 30 personnes aux trois moments de mesure. Il détecte une différence globale entre les occasions. En effet, on a que **χ²(2) = 54,2** et ***p*** **= 1,701 × 10⁻¹²**. On rejette donc l’hypothèse selon laquelle les scores seraient semblables aux trois moments. Ce test ne précise pas quelles occasions diffèrent entre elles et ne prouve pas, à lui seul, une progression régulière.
+
+Le graphique aide à voir la trajectoire. Chaque ligne relie les scores d’une même personne. La plupart des lignes montent entre le début et la semaine 8, même si certaines personnes progressent peu ou voient leur score diminuer à un moment. La ligne rouge, qui représente la médiane, monte de l’évaluation initiale à la semaine 4, puis à la semaine 8. La mesure intermédiaire montre donc que l’amélioration semble déjà amorcée à la semaine 4 et se poursuit ensuite dans l’ensemble du groupe.
+
+La comparaison appariée de la semaine 8 avec le score initial confirme une amélioration nette. Le test des rangs signés de Wilcoxon donne *V* = 464 et *p* = 2,018 × 10⁻⁶. Son estimation du décalage est de **7,70 points**, avec un intervalle de confiance à 95 % de **\[6,60; 9,05\]**. Comme l’intervalle est entièrement positif, les résultats appuient une amélioration entre le début et la semaine 8. <!--Cette interprétation du décalage suppose que les différences individuelles ont une distribution suffisamment symétrique.-->
+
+Le résumé des changements individuels donne une médiane de **7,05 points** et un intervalle interquartile de **\[6,20; 9,68\]**. La moitié centrale des participants a donc un changement compris dans cet intervalle. Le changement moyen est de **7,89 points** avec un écart-type de 3,38 et avec des changements allant de **−0,9 à 16,8 points**. La médiane observée et l’estimation de Wilcoxon (**7,70**) ne sont pas la même statistique, mais les deux résument les changements selon des calculs différents.
+
+Ainsi, les résultats montrent une différence globale entre les trois occasions et appuient une amélioration entre le début et la semaine 8. La semaine 4 apporte une indication de la trajectoire, mais ces résultats ne démontrent pas que chaque participant s’améliore ni que le programme est à lui seul la cause de l’amélioration. De plus, les trajectoires individuelles varient d’une personne à l’autre et ne suivent pas toutes la même évolution à mi-parcours
 
 # Question 4 : Une intensité plus élevée est-elle associée à une amélioration plus importante ?
 
