@@ -431,7 +431,7 @@ Le test de Kruskal-Wallis détecte une différence globale entre les changements
 
 ### Association ordonnée
 
-Les corrélations indiquent une association positive entre l’intensité et le changement. Pour Spearman, on a un *ρ* = 0,610 (*p* = 1,489 × 10⁻¹³) et pour Kendall, on a un *τ* = 0,487 (*p* = 1,608 × 10⁻¹²). Selon les valeurs-p qu'on a obtenues, il est extrêmement improbable d'observer une corrélation aussi forte que celles que nous avons observées. Les changements tendent donc à être plus élevés dans les groupes d’intensité supérieure. Spearman résume l’association entre les rangs alors que Kendall compare l’ordre des paires et tient compte des ex æquo. Ces coefficients mesurent la force de l’association ordonnée, pas une augmentation en points de score.
+Les corrélations indiquent une association positive entre l’intensité et le changement. Pour Spearman, on a un *ρ* = 0,610 (*p* = 1,489 × 10⁻¹³) et pour Kendall, on a un *τ* = 0,487 (*p* = 1,608 × 10⁻¹²). Sous l’hypothèse qu’il n’existe aucune association ordonnée entre l’intensité et le changement, des coefficients de corrélation aussi éloignés de zéro seraient très rares. Les petites valeurs-p fournissent donc une forte évidence statistique d’une association positive. Les changements tendent donc à être plus élevés dans les groupes d’intensité supérieure. Spearman résume l’association entre les rangs alors que Kendall compare l’ordre des paires et tient compte des ex æquo. Ces coefficients mesurent la force de l’association ordonnée, pas une augmentation en points de score.
 
 L’intensité est codée de 0 à 3. Comme Spearman et Kendall reposent sur l’ordre des valeurs, le codage 1 à 4 donnerait les mêmes coefficients. Les ex æquo sont fréquents puisque les participants partagent seulement quatre niveaux d’intensité. Les rangs limitent l'impact des chiffres géants (contrairement aux moyennes), mais une donnée extrême peut quand même influencer l'ordre et le résultat. De plus, voir que deux variables varient ensemble ne prouve pas que l'une cause l'autre.
 
@@ -448,8 +448,9 @@ niveau2 <- filter(etude_principale, intensite == "2")$changement_8
 niveau3_chg <- filter(etude_principale, intensite == "3")$changement_8
 
 # Welch compare les moyennes de groupes indépendants sans imposer l'égalité des
-# variances. Les observations doivent rester indépendantes; avec 30 par groupe,
-# inspecter les distributions et les valeurs atypiques avant d'interpréter le test.
+# variances. Les observations doivent rester indépendantes et avec 30 par groupe,
+# il faut inspecter les distributions et les valeurs atypiques avant d'interpréter le test.
+
 welch <- t.test(niveau3_chg, niveau2, var.equal = FALSE)
 welch
 
@@ -462,35 +463,41 @@ resume(niveau3_chg) |>
   mutate(intensite = "3")
 ```
 
-Welch compare les moyennes sans supposer l’égalité des variances; son interprétation repose sur l’indépendance et une approximation adéquate de la distribution d’échantillonnage des moyennes. Le test de Wilcoxon compare les rangs et n’est pas, en général, un test de différence de médianes sans hypothèse de formes comparables. Comparer estimations, incertitude, distributions et signification pratique; une divergence de valeurs-p ne désigne pas automatiquement une méthode supérieure.
+Welch compare les moyennes sans supposer l’égalité des variances. Son interprétation repose sur l’indépendance et une approximation adéquate de la distribution d’échantillonnage des moyennes. Le test de Wilcoxon évalue surtout si les rangs (l'ordre des valeurs) diffèrent entre les groupes ou les conditions. Il ne teste pas directement une différence entre les médianes, sauf si les distributions ont des formes semblables.
+
+**Comparer estimations, incertitude, distributions et signification pratique (une divergence de valeurs-p ne désigne pas automatiquement une méthode supérieure).**
 
 # Question 6 : Les résultats de la formation intensive se retrouvent-ils dans une nouvelle cohorte ?
 
 ## Cohorte indépendante de validation et bootstrap
 
 ```{r}
-set.seed(20261105)
+set.seed(20261119)
 B <- 10000L
+
 # Le bootstrap tire des personnes avec remise. Puisque le changement est calculé
 # au niveau individuel, rééchantillonner ces changements revient à rééchantillonner
 # les lignes complètes avant de recalculer la statistique. On estime ici la médiane
 # du changement, et non une différence entre les cohortes.
+
 boot_medianes <- replicate(
   B,
   median(sample(cohorte_validation$changement_8, replace = TRUE))
 )
+
 ic_boot <- quantile(boot_medianes, c(.025, .975), names = FALSE)
 est_validation <- median(cohorte_validation$changement_8)
+
 # L'intervalle percentile prend les quantiles 2,5 % et 97,5 % des médianes bootstrap.
-# Il quantifie l'incertitude d'échantillonnage sous le modèle empirique; il ne crée
-# pas de nouvelles observations et ne prouve pas l'égalité des cohortes.
+# Il quantifie l'incertitude d'échantillonnage sous le modèle empirique. Autrement dit, plutôt que d'utiliser une formule basée sur une courbe théorique, on mesure la variabilité de l'estimation en simulant à partir des données qu'on a réellement recueillies. On ne crée pas de nouvelles observations et on ne prouve pas l'égalité des cohortes.
+
 tibble(
   n = nrow(cohorte_validation),
   mediane = est_validation,
   borne_inf_95 = ic_boot[1],
   borne_sup_95 = ic_boot[2],
   repetitions = B,
-  graine = 20261105
+  graine = 20261119
 ) |>
   kable(digits = 2)
 
@@ -514,7 +521,9 @@ tibble(
   kable(digits = 2)
 ```
 
-L’intervalle percentile décrit l’incertitude de la médiane de la cohorte de validation sous le rééchantillonnage empirique. Comparer des médianes de changement définies de la même façon. La proximité des estimations n’établit pas leur égalité; la seconde cohorte renseigne sur la reproductibilité du niveau 3, pas sur les contrastes entre intensités.
+L’intervalle percentile décrit l’incertitude de la médiane de la cohorte de validation sous le rééchantillonnage empirique.
+
+**Comparer des médianes de changement définies de la même façon. La proximité des estimations n’établit pas leur égalité (la seconde cohorte aide à vérifier si l'effet ou le comportement du niveau 3 se répète, mais ne permet pas de comparer différents niveaux d'intensité entre eux).**
 
 # Question 7 : Quelle recommandation présenteriez-vous au comité ?
 
@@ -531,4 +540,4 @@ La conclusion doit intégrer les constats des questions précédentes plutôt qu
 
 ## Déclaration d’utilisation de l’IA
 
-À compléter selon l’utilisation réelle des outils d’IA par l’équipe. Les auteurs demeurent responsables du code, des méthodes, des calculs et des interprétations.
+L’outil Codex (modèle 6 Luna) a servi d’appui pour structurer le code initial, soutenir la rédaction des interprétations et faciliter la compréhension de certains concepts. Tous les éléments générés ont été vérifiés prudemment, ajustés et validés par l’équipe selon les besoins du projet. Nous demeurons responsables du code, des méthodes, des calculs et des interprétations.
