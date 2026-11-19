@@ -328,6 +328,8 @@ La comparaison appariée de la semaine 8 avec le score initial confirme une amé
 
 Le résumé des changements individuels donne une médiane de **7,05 points** et un intervalle interquartile de **\[6,20; 9,68\]**. La moitié centrale des participants a donc un changement compris dans cet intervalle. Le changement moyen est de **7,89 points** avec un écart-type de 3,38 et avec des changements allant de **−0,9 à 16,8 points**. La médiane observée et l’estimation de Wilcoxon (**7,70**) ne sont pas la même statistique, mais les deux résument les changements selon des calculs différents.
 
+Le test de Friedman tient compte des trois mesures prises chez chaque personne. Il suppose que les participants sont indépendants les uns des autres, mais il ne suppose pas que les scores suivent une distribution normale. Le test de Wilcoxon apparié compare, pour chaque personne, le changement entre la semaine 8 et le début. L’interprétation de son estimation comme un décalage typique suppose que les différences individuelles sont approximativement symétriques. Cette hypothèse doit être examinée à partir de la distribution des changements. Si celle-ci est fortement asymétrique, il faut interpréter avec prudence l’estimation du décalage et son intervalle de confiance.
+
 Ainsi, les résultats montrent une différence globale entre les trois occasions et appuient une amélioration entre le début et la semaine 8. La semaine 4 apporte une indication de la trajectoire, mais ces résultats ne démontrent pas que chaque participant s’améliore ni que le programme est à lui seul la cause de l’amélioration. De plus, les trajectoires individuelles varient d’une personne à l’autre et ne suivent pas toutes la même évolution à mi-parcours
 
 # Question 4 : Une intensité plus élevée est-elle associée à une amélioration plus importante ?
@@ -335,31 +337,107 @@ Ainsi, les résultats montrent une différence globale entre les trois occasions
 ## Comparaison des quatre intensités et tendance ordonnée
 
 ```{r}
-# Kruskal-Wallis compare les rangs dans quatre groupes indépendants. Une différence
-# globale ne précise ni la paire qui diffère ni l'existence d'une tendance croissante.
+# Kruskal-Wallis compare les rangs dans quatre groupes indépendants. Une différence globale ne précise ni la paire qui diffère ni l'existence d'une tendance croissante.
+
 kruskal.test(
   changement_8 ~ intensite,
   data = etude_principale
 )
 
-# Spearman mesure l'association monotone à partir des rangs. Kendall tau-b mesure
-# la concordance des paires et ajuste explicitement les ex æquo; les deux résumés
-# répondent à une question ordonnée et non à une différence causale.
+# Spearman mesure à quel point deux variables suivent une même tendance (croissante ou décroissante), une fois les données classées en rangs. Le tau de Kendall compare les paires d'observations dans le même ordre ou l'ordre inverse, en tenant compte explicitement des égalités (ex æquo). Les deux résumés répondent à une question ordonnée et non à une différence causale.
+
+# Méthode de Spearman
 cor.test(
-  as.numeric(etude_principale$intensite),  # transforme les niveaux 0 à 3 en rangs 1 à 4.
+  as.numeric(etude_principale$intensite), # on veut les niveaux 0 à 3 en rangs 1 à 4
   etude_principale$changement_8,
   method = "spearman",
   exact = FALSE
 )
+
+# Méthode de Kendall
 cor.test(
   as.numeric(etude_principale$intensite), 
   etude_principale$changement_8,
   method = "kendall",
   exact = FALSE
 )
+
+# Analyse de sensibilité : On va recalculer les deux corrélations en retirant une
+# personne à la fois. Cela montre si une observation isolée influence fortement
+# le sens ou l'ampleur de l'association.
+
+sensibilite_loo <- purrr::map_dfr( # Leave-One-Out
+  seq_len(nrow(etude_principale)),
+  function(i) {
+    donnees_sans_i <- etude_principale[-i, ]
+    intensite_rang <- as.numeric(donnees_sans_i$intensite)
+    changement <- donnees_sans_i$changement_8
+
+    tibble(
+      id_retire = etude_principale$id[i],
+      rho_spearman = cor(
+        intensite_rang,
+        changement,
+        method = "spearman"
+      ),
+      tau_kendall = cor(
+        intensite_rang,
+        changement,
+        method = "kendall"
+      ),
+      p_spearman = cor.test(
+        intensite_rang,
+        changement,
+        method = "spearman",
+        exact = FALSE
+      )$p.value,
+      p_kendall = cor.test(
+        intensite_rang,
+        changement,
+        method = "kendall",
+        exact = FALSE
+      )$p.value
+    )
+  }
+)
+
+# Résumer l'étendue des coefficients et vérifier que le signe reste positif
+# quelle que soit la personne retirée.
+sensibilite_loo |>
+  summarise(
+    rho_min = min(rho_spearman),
+    rho_max = max(rho_spearman),
+    rho_toujours_positif = all(rho_spearman > 0),
+    p_spearman_max = format(
+      max(p_spearman),
+      scientific = TRUE,
+      digits = 3
+    ),
+    tau_min = min(tau_kendall),
+    tau_max = max(tau_kendall),
+    tau_toujours_positif = all(tau_kendall > 0),
+    p_kendall_max = format(
+      max(p_kendall),
+      scientific = TRUE,
+      digits = 3
+    )
+  ) |>
+  kable(digits = 3)
 ```
 
-Kruskal–Wallis recherche une différence entre au moins deux distributions de rangs; il ne teste pas spécifiquement une tendance. Spearman et Kendall quantifient une association ordonnée, avec des sensibilités différentes aux ex æquo et au codage de l’intensité. Décrire une analyse de sensibilité aux valeurs atypiques à partir des graphiques et d’une mesure robuste choisie par l’équipe. Ne pas appeler ces associations des effets causaux.
+### Différence globale entre intensités
+
+Le test de Kruskal-Wallis détecte une différence globale entre les changements des quatre groupes. En effet, on a que χ²(3) = 44,22 et que *p* = 1,354 × 10⁻⁹. Il indique qu’au moins une distribution de changements diffère, mais ne précise pas quels groupes diffèrent et ne teste pas spécifiquement une tendance croissante avec l’intensité.
+
+### Association ordonnée
+
+Les corrélations indiquent une association positive entre l’intensité et le changement. Pour Spearman, on a un *ρ* = 0,610 (*p* = 1,489 × 10⁻¹³) et pour Kendall, on a un *τ* = 0,487 (*p* = 1,608 × 10⁻¹²). Selon les valeurs-p qu'on a obtenues, il est extrêmement improbable d'observer une corrélation aussi forte que celles que nous avons observées. Les changements tendent donc à être plus élevés dans les groupes d’intensité supérieure. Spearman résume l’association entre les rangs alors que Kendall compare l’ordre des paires et tient compte des ex æquo. Ces coefficients mesurent la force de l’association ordonnée, pas une augmentation en points de score.
+
+L’intensité est codée de 0 à 3. Comme Spearman et Kendall reposent sur l’ordre des valeurs, le codage 1 à 4 donnerait les mêmes coefficients. Les ex æquo sont fréquents puisque les participants partagent seulement quatre niveaux d’intensité. Les rangs limitent l'impact des chiffres géants (contrairement aux moyennes), mais une donnée extrême peut quand même influencer l'ordre et le résultat. De plus, voir que deux variables varient ensemble ne prouve pas que l'une cause l'autre.
+
+### Analyse de sensibilité : retrait d’une personne à la fois
+
+Les deux corrélations ont été recalculées après avoir retiré temporairement chaque personne, une à la fois. Spearman varie de **0,602 à 0,640** et Kendall de **0,480 à 0,508**. Les deux coefficients restent positifs dans tous les cas et les valeurs-p maximales restent très faibles (Spearman : *p* = 4,32 × 10⁻¹³ et Kendall : *p* = 3,92 × 10⁻¹²). La conclusion ne semble donc pas dépendre d’une seule observation. Cette vérification ne retire personne de l'analyse principale. De plus, elle ne prouve pas que le résultat resterait le même si plusieurs cas influents agissaient ensemble ou si l'on choisissait une autre méthode d'analyse.
 
 # Question 5 : Les conclusions changent-elles selon les hypothèses de l’analyse ?
 
