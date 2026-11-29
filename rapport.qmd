@@ -16,13 +16,20 @@ execute:
 ```{r setup}
 #| label: setup
 #| include: false
+
+# Chargement des librairies
+
 library(tidyverse)
 library(knitr)
+library(dplyr)
+library(readr)
+library(ggplot2)
+library(boot)
 
-set.seed(20261105)
+set.seed(2026)
 options(width = 100) # largeur d’affichage d’environ 100 caractères dans les sorties 
 
-etude_principale <- readr::read_csv(
+etude_principale <- read_csv(
   "data/processed/etude_principale_processed.csv",
   show_col_types = FALSE
 ) |>
@@ -31,7 +38,7 @@ etude_principale <- readr::read_csv(
     intensite = factor(intensite, levels = 0:3, ordered = TRUE)
   )
 
-cohorte_validation <- readr::read_csv(
+cohorte_validation <- read_csv(
   "data/processed/cohorte_validation_processed.csv",
   show_col_types = FALSE
 )
@@ -65,15 +72,17 @@ resume <- function(x) {
 
 # Résumé exécutif
 
-> À compléter après examen des résultats : réponse au mandat, résultat central, incertitudes et recommandation. Ne pas conclure à un effet causal à partir de ces données seules.
+> Les résultats sont encourageants. Dans l’étude principale, les scores du groupe de niveau 3 augmentent généralement au fil des huit semaines. Le changement médian est de **7,05 points**. Les tests indiquent aussi que les changements tendent à être plus élevés lorsque l’intensité augmente. Cette tendance demeure positive lorsqu’on retire les participants un à un.
 >
-> -   la réponse générale au mandat;
+> La comparaison entre le niveau 3 et le groupe témoin va dans le même sens. Le décalage estimé par la méthode de Hodges-Lehmann est de **7,70 points**, tandis que la différence entre les moyennes des niveaux 3 et 2 est estimée à **1,97 point**. Ces résultats ne répondent pas à la même question. Les tests de Welch et de Wilcoxon aboutissent d’ailleurs à des décisions différentes au seuil de **5 %**, ce qui rappelle qu’il faut regarder les estimations, leur incertitude et les distributions, et pas seulement les valeurs-p.
 >
-> -   le résultat le plus important et son ampleur;
+> La cohorte indépendante de validation présente une amélioration médiane de **7,6 points**, du même ordre que celle observée dans le groupe de niveau 3 de l’étude principale. Sur le plan descriptif, cette proximité est rassurante, mais elle ne prouve pas que les résultats sont égaux. La cohorte de validation n'a que des personnes du niveau 3 et ne permet donc pas de comparer les intensités.
 >
-> -   les principales incertitudes et limites;
->
-> -   votre recommandation au comité.
+> Ces données **ne démontrent pas que le programme ou une intensité particulière cause les améliorations**. Les groupes sont de taille limitée, certaines distributions sont asymétriques et comportent des valeurs atypiques et plusieurs tests répondent à des questions différentes. Nous recommandons de **poursuivre l’évaluation du programme avec prudence**, sans présenter le niveau 3 comme définitivement supérieur. Une étude prospective avec un groupe témoin, une attribution aléatoire lorsque possible et un suivi plus long aiderait à mieux mesurer l’effet du programme et à choisir l’intensité la plus avantageuse.
+
+::: callout-warning
+N.B. : les données sont simulées à des fins pédagogiques.
+:::
 
 # Problématique et plan d’analyse
 
@@ -92,11 +101,13 @@ Les fichiers de `data/raw/` sont les sources originales et ne sont jamais modifi
 ## Structure et qualité des données
 
 ```{r}
-glimpse(etude_principale)
-glimpse(cohorte_validation)
 etude_principale |>
   count(intensite) |>
-  kable()
+  rename(
+    Intensité = intensite,
+    `Nombre d’observations` = n
+  ) |>
+  kable(caption = "Nombre de personnes dans chaque groupe d’intensité")
 ```
 
 Le changement de chaque personne se calcule en soustrayant son score avant la formation de son score après. Par exemple, si une personne obtient 60 avant et 68 après, son changement est de 68 − 60 = +8 points, ce qui indique une amélioration.
@@ -178,16 +189,34 @@ etude_principale |>
     ),
     .groups = "drop"
   ) |>
-  kable(digits = 2)
+  rename(
+    Intensité = intensite,
+    `Score initial, médiane` = score_initial_mediane,
+    `Score initial, Q1` = score_initial_q1,
+    `Score initial, Q3` = score_initial_q3,
+    `Semaine 4, médiane` = score_semaine4_mediane,
+    `Semaine 4, Q1` = score_semaine4_q1,
+    `Semaine 4, Q3` = score_semaine4_q3,
+    `Semaine 8, médiane` = score_semaine8_mediane,
+    `Semaine 8, Q1` = score_semaine8_q1,
+    `Semaine 8, Q3` = score_semaine8_q3,
+    `Changement à 8 semaines, médiane` = changement_8_mediane,
+    `Changement à 8 semaines, Q1` = changement_8_q1,
+    `Changement à 8 semaines, Q3` = changement_8_q3
+  ) |>
+  kable(
+    digits = 2,
+    caption = "Médianes et quartiles des scores et des changements selon l’intensité"
+  )
 ```
 
 #### Premier graphique : scores selon l’occasion et l’intensité
 
-Avant la formation, les médianes des quatre groupes sont assez proches, autour de 60 à 65 points, et les boîtes se chevauchent largement. Les distributions restent toutefois dispersées et comportent des scores très bas, notamment autour de 27 à 35 points. Aux semaines 4 et 8, les distributions se déplacent généralement vers le haut aux intensités 2 et 3. Le groupe 3 montre aussi une dispersion importante et quelques scores éloignés du reste. Les points se chevauchant ou se rapprochant peuvent indiquer des scores ex æquo, mais le graphique seul ne permet pas de les compter. Précision : les points indiquent les observations individuelles.
+Avant la formation, les médianes des quatre groupes sont assez proches, autour de **60 à 65 points**, et les boîtes se chevauchent largement. Les distributions restent toutefois dispersées et comportent des scores très bas, notamment autour de **27 à 35 points**. Aux semaines 4 et 8, les distributions se déplacent généralement vers le haut aux intensités **2 et 3**. Le groupe 3 montre aussi une dispersion importante et quelques scores éloignés du reste. Les points se chevauchant ou se rapprochant peuvent indiquer des scores ex æquo, mais le graphique seul ne permet pas de les compter. Précision : les points indiquent les observations individuelles.
 
 #### Deuxième graphique : changements individuels après huit semaines
 
-La médiane du changement augmente avec l’intensité. En effet, elle est près de zéro pour le groupe 0, puis devient progressivement positive dans les groupes 1, 2 et 3. Les boîtes et les points montrent des chevauchements, surtout entre les groupes voisins. Les changements sont très dispersés dans les groupes 0 et 1 et les groupes 0 à 2 présentent aussi quelques améliorations particulièrement fortes. Le groupe 3 a une boîte centrale resserrée, mais il présente une amélioration élevée et une personne dont le score a légèrement diminué. La position des points permet de voir les observations proches, mais pas de confirmer précisément les ex æquo.
+La médiane du changement **augmente avec l’intensité**. En effet, elle est près de zéro pour le groupe 0, puis devient progressivement positive dans les groupes 1, 2 et 3. Les boîtes et les points montrent des chevauchements, surtout entre les groupes voisins. Les changements sont très dispersés dans les groupes 0 et 1 et les groupes 0 à 2 présentent aussi quelques améliorations particulièrement fortes. Le groupe 3 a une boîte centrale resserrée, mais il présente une amélioration élevée et une personne dont le score a légèrement diminué. La position des points permet de voir les observations proches, mais pas de confirmer précisément les ex æquo.
 
 Au départ, la proximité visuelle des médianes et le chevauchement des distributions suggèrent que les groupes ont des niveaux de compétence initiaux assez semblables. Cependant, cela reste une observation descriptive. Même un test initial non significatif ne prouverait pas que les groupes sont équivalents.
 
@@ -211,7 +240,13 @@ wilcox.test(intensif, temoin, exact = FALSE, conf.int = TRUE)
 # Écart entre médianes observées : estimation descriptive, distincte de
 # l'estimateur de décalage de Hodges-Lehmann fourni par le test ci-dessus.
 
-median(intensif) - median(temoin)
+ecart_medianes <- median(intensif) - median(temoin)
+cat(
+  "La médiane du changement au niveau 3 dépasse celle du groupe témoin de ",
+  formatC(ecart_medianes, format = "f", digits = 2, decimal.mark = ","),
+  " points.\n",
+  sep = ""
+)
 
 
 # Kolmogorov-Smirnov compare les fonctions de répartition empiriques, donc les
@@ -230,21 +265,21 @@ fligner.test(
 
 ### Différence de localisation
 
-Le test de Wilcoxon-Mann-Whitney donne une différence statistiquement significative entre les changements des groupes d’intensité 0 et 3 (*W* = 812; *p* = 9,034 × 10⁻⁸). Cette très petite valeur-p indique que les rangs observés seraient très inhabituels si les deux groupes avaient la même distribution de changements. Elle ne signifie pas qu’il y a 9,034 × 10⁻⁸ % de chances que les groupes soient identiques.
+Le test de Wilcoxon-Mann-Whitney donne une différence statistiquement significative entre les changements des groupes d’intensité 0 et 3 (*W* = **812**; *p* = **9,034 × 10⁻⁸**). Cette très petite valeur-p indique que les rangs observés seraient très inhabituels si les deux groupes avaient la même distribution de changements. Elle ne signifie pas qu’il y a 9,034 × 10⁻⁸ % de chances que les groupes soient identiques.
 
 L’estimation du décalage de Hodges-Lehmann est de **7,70 points**, avec un intervalle de confiance à 95 % de **\[5,90; 9,40\]**. Elle se calcule à partir de toutes les différences possibles entre un changement du groupe 3 et un changement du groupe 0, puis en prend la médiane. Autrement dit, elle estime que le groupe 3 est décalé vers des changements plus élevés d’environ 7,70 points. L’intervalle indique que, sous les hypothèses du modèle de décalage, les valeurs compatibles avec les données vont d’environ 5,90 à 9,40 points. Comme cet intervalle ne contient pas zéro, il concorde avec une différence positive entre les groupes.
 
 L’écart entre les médianes observées est aussi positif : **6,85 points**. Ces deux nombres sont des estimations différentes. En effet, l’écart des médianes soustrait la médiane du groupe 0 de celle du groupe 3, tandis que l’estimation de Hodges-Lehmann prend la médiane de toutes les différences possibles entre les observations des deux groupes. Le premier résume directement les centres observés alors que le second estime un décalage à partir des comparaisons croisées entre groupes. Ils peuvent donc avoir des valeurs différentes, notamment si les distributions sont asymétriques ou n’ont pas exactement la même forme.
 
-Les résultats indiquent que les changements du groupe 3 tendent à être plus élevés, car l’estimation du décalage est positive, son intervalle de confiance est entièrement au-dessus de zéro et l’écart entre les médianes observées va dans le même sens. Toutefois, si les formes des distributions diffèrent, le résultat du test ne s’interprète pas uniquement comme un décalage du centre. Enfin, cette comparaison montre une différence observée entre les groupes, mais elle ne prouve pas que l’intensité 3 a causé cette différence.
+Les résultats indiquent que **les changements du groupe 3 tendent à être plus élevés**, car l’estimation du décalage est positive, son intervalle de confiance est entièrement au-dessus de zéro et l’écart entre les médianes observées va dans le même sens. Toutefois, si les formes des distributions diffèrent, le résultat du test ne s’interprète pas uniquement comme un décalage du centre. Enfin, cette comparaison montre une différence observée entre les groupes, mais elle ne prouve pas que l’intensité 3 a causé cette différence.
 
 ### Distributions entières
 
-Le test de Kolmogorov-Smirnov détecte une différence entre les distributions complètes (*D* = 0,867; *p* ≈ 3,273 × 10⁻¹⁰). La statistique *D* = 0,867 est très élevée, près de son maximum possible de 1. Cela signifie qu’au point où les courbes sont le plus éloignées, les proportions cumulées des deux groupes diffèrent d’environ 87 points de pourcentage. La très petite valeur-p indique une forte évidence que les distributions diffèrent, tandis que la statistique *D* décrit l’ampleur de leur écart maximal. Ici, *D* mesure la plus grande distance verticale entre les deux fonctions de répartition empiriques. La valeur-p est approximative, comme l'indique l’avertissement du test concernant la présence d’ex æquo.
+Le test de Kolmogorov-Smirnov détecte une différence entre les distributions complètes (*D* = **0,867**; *p* ≈ **3,273 × 10⁻¹⁰**). La statistique *D* = 0,867 est très élevée, près de son maximum possible de **1**. Cela signifie qu’au point où les courbes sont le plus éloignées, les proportions cumulées des deux groupes diffèrent d’environ **87 points de pourcentage**. La très petite valeur-p indique une forte évidence que les distributions diffèrent, tandis que la statistique *D* décrit l’ampleur de leur écart maximal. Ici, *D* mesure la plus grande distance verticale entre les deux fonctions de répartition empiriques. La valeur-p est approximative, comme l'indique l’avertissement du test concernant la présence d’ex æquo.
 
 ### Dispersion des scores initiaux
 
-Le test de Fligner-Killeen compare la dispersion des scores initiaux entre les groupes 0 et 3. Il mesure, pour chaque personne, la distance entre son score initial et la médiane de son propre groupe, puis compare ces distances. Ici, la statistique χ² est presque nulle (*χ²* = 0,00012) et la valeur-p est très élevée (*p* = 0,991). Les données ne montrent donc pas de différence détectable de dispersion initiale entre les deux groupes.
+Le test de Fligner-Killeen compare la dispersion des scores initiaux entre les groupes 0 et 3. Il mesure, pour chaque personne, la distance entre son score initial et la médiane de son propre groupe, puis compare ces distances. Ici, la statistique χ² est presque nulle (*χ²* = **0,00012**) et la valeur-p est très élevée (*p* = **0,991**). Les données ne montrent donc pas de différence détectable de dispersion initiale entre les deux groupes.
 
 Cela ne prouve pas que leurs dispersions sont identiques, car un test non significatif ne démontre pas l’équivalence. En effet, avec des échantillons de taille limitée, de petites différences peuvent passer inaperçues.
 
@@ -302,10 +337,30 @@ wilcox.test(
   conf.int = TRUE
 )
 resume(niveau3$changement_8) |>
-  kable(digits = 2)
+  rename(
+    `Nombre de personnes` = n,
+    Médiane = mediane,
+    `Premier quartile` = q1,
+    `Troisième quartile` = q3,
+    Moyenne = moyenne,
+    `Écart-type` = ecart_type,
+    Minimum = min,
+    Maximum = max
+  ) |>
+  kable(
+    digits = 2,
+    caption = "Résumé des changements individuels dans le groupe de niveau 3"
+  )
 
 mesures3 |>
   pivot_longer(-id, names_to = "occasion", values_to = "score") |>
+  mutate(
+    occasion = factor(
+      occasion,
+      levels = c("score_initial", "score_semaine4", "score_semaine8"),
+      labels = c("Début", "Semaine 4", "Semaine 8")
+    )
+  ) |>
   ggplot(aes(occasion, score, group = id)) +
   geom_line(alpha = .35) +
   geom_point(alpha = .6) +
@@ -316,21 +371,25 @@ mesures3 |>
     color = "red",
     linewidth = 1.2
   ) +
-  labs(x = "Occasion", y = "Score") +
+  labs(
+    title = "Évolution des scores individuels dans le groupe de niveau 3",
+    x = "Moment de mesure",
+    y = "Score de compétence"
+  ) +
   theme_minimal()
 ```
 
-Le test de Friedman compare les scores des mêmes 30 personnes aux trois moments de mesure. Il détecte une différence globale entre les occasions. En effet, on a que **χ²(2) = 54,2** et ***p*** **= 1,701 × 10⁻¹²**. On rejette donc l’hypothèse selon laquelle les scores seraient semblables aux trois moments. Ce test ne précise pas quelles occasions diffèrent entre elles et ne prouve pas, à lui seul, une progression régulière.
+Le test de Friedman compare les scores des mêmes **30 personnes** aux trois moments de mesure. Il détecte une différence globale entre les occasions. En effet, on a que **χ²(2) = 54,2** et ***p*** **= 1,701 × 10⁻¹²**. On rejette donc l’hypothèse selon laquelle les scores seraient semblables aux trois moments. Ce test ne précise pas quelles occasions diffèrent entre elles et ne prouve pas, à lui seul, une progression régulière.
 
 Le graphique aide à voir la trajectoire. Chaque ligne relie les scores d’une même personne. La plupart des lignes montent entre le début et la semaine 8, même si certaines personnes progressent peu ou voient leur score diminuer à un moment. La ligne rouge, qui représente la médiane, monte de l’évaluation initiale à la semaine 4, puis à la semaine 8. La mesure intermédiaire montre donc que l’amélioration semble déjà amorcée à la semaine 4 et se poursuit ensuite dans l’ensemble du groupe.
 
-La comparaison appariée de la semaine 8 avec le score initial confirme une amélioration nette. Le test des rangs signés de Wilcoxon donne *V* = 464 et *p* = 2,018 × 10⁻⁶. Son estimation du décalage est de **7,70 points**, avec un intervalle de confiance à 95 % de **\[6,60; 9,05\]**. Comme l’intervalle est entièrement positif, les résultats appuient une amélioration entre le début et la semaine 8. <!--Cette interprétation du décalage suppose que les différences individuelles ont une distribution suffisamment symétrique.-->
+La comparaison appariée de la semaine 8 avec le score initial confirme une amélioration nette. Le test des rangs signés de Wilcoxon donne *V* = **464** et *p* = **2,018 × 10⁻⁶**. Son estimation du décalage est de **7,70 points**, avec un intervalle de confiance à 95 % de **\[6,60; 9,05\]**. Comme l’intervalle est entièrement positif, les résultats appuient une amélioration entre le début et la semaine 8. <!--Cette interprétation du décalage suppose que les différences individuelles ont une distribution suffisamment symétrique.-->
 
-Le résumé des changements individuels donne une médiane de **7,05 points** et un intervalle interquartile de **\[6,20; 9,68\]**. La moitié centrale des participants a donc un changement compris dans cet intervalle. Le changement moyen est de **7,89 points** avec un écart-type de 3,38 et avec des changements allant de **−0,9 à 16,8 points**. La médiane observée et l’estimation de Wilcoxon (**7,70**) ne sont pas la même statistique, mais les deux résument les changements selon des calculs différents.
+Le résumé des changements individuels donne une médiane de **7,05 points** et un intervalle interquartile de **\[6,20; 9,68\]**. La moitié centrale des participants a donc un changement compris dans cet intervalle. Le changement moyen est de **7,89 points** avec un écart-type de **3,38** et avec des changements allant de **−0,9 à 16,8 points**. La médiane observée et l’estimation de Wilcoxon (**7,70**) ne sont pas la même statistique, mais les deux résument les changements selon des calculs différents.
 
 Le test de Friedman tient compte des trois mesures prises chez chaque personne. Il suppose que les participants sont indépendants les uns des autres, mais il ne suppose pas que les scores suivent une distribution normale. Le test de Wilcoxon apparié compare, pour chaque personne, le changement entre la semaine 8 et le début. L’interprétation de son estimation comme un décalage typique suppose que les différences individuelles sont approximativement symétriques. Cette hypothèse doit être examinée à partir de la distribution des changements. Si celle-ci est fortement asymétrique, il faut interpréter avec prudence l’estimation du décalage et son intervalle de confiance.
 
-Ainsi, les résultats montrent une différence globale entre les trois occasions et appuient une amélioration entre le début et la semaine 8. La semaine 4 apporte une indication de la trajectoire, mais ces résultats ne démontrent pas que chaque participant s’améliore ni que le programme est à lui seul la cause de l’amélioration. De plus, les trajectoires individuelles varient d’une personne à l’autre et ne suivent pas toutes la même évolution à mi-parcours
+Ainsi, les résultats montrent une différence globale entre les trois occasions et appuient **une amélioration entre le début et la semaine 8**. La semaine 4 apporte une indication de la trajectoire, mais ces résultats ne démontrent pas que chaque participant s’améliore ni que le programme est à lui seul la cause de l’amélioration. De plus, les trajectoires individuelles varient d’une personne à l’autre et ne suivent pas toutes la même évolution à mi-parcours
 
 # Question 4 : Une intensité plus élevée est-elle associée à une amélioration plus importante ?
 
@@ -422,22 +481,35 @@ sensibilite_loo |>
       digits = 3
     )
   ) |>
-  kable(digits = 3)
+  rename(
+    `ρ minimal` = rho_min,
+    `ρ maximal` = rho_max,
+    `ρ positif pour tous les retraits` = rho_toujours_positif,
+    `p maximal, Spearman` = p_spearman_max,
+    `τ minimal` = tau_min,
+    `τ maximal` = tau_max,
+    `τ positif pour tous les retraits` = tau_toujours_positif,
+    `p maximal, Kendall` = p_kendall_max
+  ) |>
+  kable(
+    digits = 3,
+    caption = "Sensibilité des corrélations au retrait d’une personne à la fois"
+  )
 ```
 
 ### Différence globale entre intensités
 
-Le test de Kruskal-Wallis détecte une différence globale entre les changements des quatre groupes. En effet, on a que χ²(3) = 44,22 et que *p* = 1,354 × 10⁻⁹. Il indique qu’au moins une distribution de changements diffère, mais ne précise pas quels groupes diffèrent et ne teste pas spécifiquement une tendance croissante avec l’intensité.
+Le test de Kruskal-Wallis détecte une différence globale entre les changements des quatre groupes. En effet, le résultat est **χ²(3) = 44,22** avec *p* = **1,354 × 10⁻⁹**. Il indique qu’au moins une distribution de changements diffère, mais ne précise pas quels groupes diffèrent et ne teste pas spécifiquement une tendance croissante avec l’intensité.
 
 ### Association ordonnée
 
-Les corrélations indiquent une association positive entre l’intensité et le changement. Pour Spearman, on a un *ρ* = 0,610 (*p* = 1,489 × 10⁻¹³) et pour Kendall, on a un *τ* = 0,487 (*p* = 1,608 × 10⁻¹²). Sous l’hypothèse qu’il n’existe aucune association ordonnée entre l’intensité et le changement, des coefficients de corrélation aussi éloignés de zéro seraient très rares. Les petites valeurs-p fournissent donc une forte évidence statistique d’une association positive. Les changements tendent donc à être plus élevés dans les groupes d’intensité supérieure. Spearman résume l’association entre les rangs alors que Kendall compare l’ordre des paires et tient compte des ex æquo. Ces coefficients mesurent la force de l’association ordonnée, pas une augmentation en points de score.
+Les corrélations indiquent **une association positive entre l’intensité et le changement**. Pour Spearman, on a un *ρ* = **0,610** (*p* = **1,489 × 10⁻¹³**) et pour Kendall, on a un *τ* = **0,487** (*p* = **1,608 × 10⁻¹²**). Sous l’hypothèse qu’il n’existe aucune association ordonnée entre l’intensité et le changement, des coefficients de corrélation aussi éloignés de zéro seraient très rares. Les petites valeurs-p fournissent donc une forte évidence statistique d’une association positive. Les changements tendent donc à être plus élevés dans les groupes d’intensité supérieure. Spearman résume l’association entre les rangs alors que Kendall compare l’ordre des paires et tient compte des ex æquo. Ces coefficients mesurent la force de l’association ordonnée, pas une augmentation en points de score.
 
 L’intensité est codée de 0 à 3. Comme Spearman et Kendall reposent sur l’ordre des valeurs, le codage 1 à 4 donnerait les mêmes coefficients. Les ex æquo sont fréquents puisque les participants partagent seulement quatre niveaux d’intensité. Les rangs limitent l'impact des chiffres géants (contrairement aux moyennes), mais une donnée extrême peut quand même influencer l'ordre et le résultat. De plus, voir que deux variables varient ensemble ne prouve pas que l'une cause l'autre.
 
 ### Analyse de sensibilité : retrait d’une personne à la fois
 
-Les deux corrélations ont été recalculées après avoir retiré temporairement chaque personne, une à la fois. Spearman varie de **0,602 à 0,640** et Kendall de **0,480 à 0,508**. Les deux coefficients restent positifs dans tous les cas et les valeurs-p maximales restent très faibles (Spearman : *p* = 4,32 × 10⁻¹³ et Kendall : *p* = 3,92 × 10⁻¹²). La conclusion ne semble donc pas dépendre d’une seule observation. Cette vérification ne retire personne de l'analyse principale. De plus, elle ne prouve pas que le résultat resterait le même si plusieurs cas influents agissaient ensemble ou si l'on choisissait une autre méthode d'analyse.
+Les deux corrélations ont été recalculées après avoir retiré temporairement chaque personne, une à la fois. Spearman varie de **0,602 à 0,640** et Kendall de **0,480 à 0,508**. Les deux coefficients **restent positifs dans tous les cas** et les valeurs-p maximales restent très faibles (Spearman : *p* = **4,32 × 10⁻¹³** et Kendall : *p* = **3,92 × 10⁻¹²**). La conclusion ne semble donc pas dépendre d’une seule observation. Cette vérification ne retire personne de l'analyse principale. De plus, elle ne prouve pas que le résultat resterait le même si plusieurs cas influents agissaient ensemble ou si l'on choisissait une autre méthode d'analyse.
 
 # Question 5 : Les conclusions changent-elles selon les hypothèses de l’analyse ?
 
@@ -447,33 +519,129 @@ Les deux corrélations ont été recalculées après avoir retiré temporairemen
 niveau2 <- filter(etude_principale, intensite == "2")$changement_8
 niveau3_chg <- filter(etude_principale, intensite == "3")$changement_8
 
-# Welch compare les moyennes de groupes indépendants sans imposer l'égalité des
-# variances. Les observations doivent rester indépendantes et avec 30 par groupe,
-# il faut inspecter les distributions et les valeurs atypiques avant d'interpréter le test.
-
-welch <- t.test(niveau3_chg, niveau2, var.equal = FALSE)
-welch
-
-# Comparaison non paramétrique des rangs. Sans formes de distribution similaires,
-# son résultat ne doit pas être décrit comme un simple test de médianes.
-wilcox.test(niveau3_chg, niveau2, exact = FALSE, conf.int = TRUE)
+# Résumés descriptifs des changements individuels par groupe.
 resume(niveau2) |>
-  mutate(intensite = "2")
+  mutate(intensite = "2") |>
+  rename(
+    `Nombre de personnes` = n,
+    Médiane = mediane,
+    `Premier quartile` = q1,
+    `Troisième quartile` = q3,
+    Moyenne = moyenne,
+    `Écart-type` = ecart_type,
+    Minimum = min,
+    Maximum = max,
+    Intensité = intensite
+  ) |>
+  kable(digits = 2, caption = "Changements individuels dans le groupe de niveau 2")
 resume(niveau3_chg) |>
-  mutate(intensite = "3")
+  mutate(intensite = "3") |>
+  rename(
+    `Nombre de personnes` = n,
+    Médiane = mediane,
+    `Premier quartile` = q1,
+    `Troisième quartile` = q3,
+    Moyenne = moyenne,
+    `Écart-type` = ecart_type,
+    Minimum = min,
+    Maximum = max,
+    Intensité = intensite
+  ) |>
+  kable(digits = 2, caption = "Changements individuels dans le groupe de niveau 3")
+
 ```
 
 Welch compare les moyennes sans supposer l’égalité des variances. Son interprétation repose sur l’indépendance et une approximation adéquate de la distribution d’échantillonnage des moyennes. Le test de Wilcoxon évalue surtout si les rangs (l'ordre des valeurs) diffèrent entre les groupes ou les conditions. Il ne teste pas directement une différence entre les médianes, sauf si les distributions ont des formes semblables.
 
-**Comparer estimations, incertitude, distributions et signification pratique (une divergence de valeurs-p ne désigne pas automatiquement une méthode supérieure).**
+```{r}
+# Filtrer les données (niveau d'intensité 2 et 3)
+
+g2et3 <- etude_principale |>
+  filter(intensite %in% c("2", "3")) |>
+  droplevels()
+
+```
+
+Nous souhaitons déterminer si la variation diffère entre les participants du niveau d’intensité 2 (modéré) et ceux du niveau d’intensité 3 (élevé). Pour répondre à cette même question, nous avons utilisé à la fois des méthodes paramétriques et non paramétriques. Nous avons d’abord appliqué le test t, un test paramétrique, afin de vérifier si les moyennes du groupe 2 (intensité modérée) et du groupe 3 (intensité élevée) sont égales. Avant de réaliser le test, nous avons construit, pour chacun des deux groupes, un histogramme, un diagramme Q-Q et une boîte à moustaches afin de vérifier les hypothèses de l’analyse.
+
+```{r}
+
+# Vérifier les hypothèses du modèle.
+# Les groupes 2 et 3 sont composés de personnes différentes.
+
+g2 <- g2et3 |> filter(intensite == "2") |> pull(changement_8)
+g3 <- g2et3 |> filter(intensite == "3") |> pull(changement_8)
+
+# Vérifier la normalité
+hist(g2, main = "Niveau d'intensité 2", xlab = "Changement à la semaine 8")
+qqnorm(g2, main = "Diagramme Q-Q pour le niveau d'intensité 2"); qqline(g2, col ="red")
+
+# Vérifier la présence de valeurs aberrantes (outliers) et d'asymétrie
+boxplot(
+  g2,
+  names = "Niveau 2",
+  main = "Niveau d'intensité 2",
+  xlab = "Groupe d'intensité",
+  ylab = "Changement individuel du score (points)"
+)
+
+
+hist(g3, main = "Niveau d'intensité 3", xlab = "Changement à la semaine 8")
+qqnorm(g3, main = "Diagramme Q-Q pour le niveau d'intensité 3"); qqline(g3, col ="red")
+
+# Vérifier la présence de valeurs aberrantes (outliers) et d'asymétrie
+boxplot(
+  g3,
+  names = "Niveau 3",
+  main = "Niveau d'intensité 3",
+  xlab = "Groupe d'intensité",
+  ylab = "Changement individuel du score (points)"
+)
+
+# H0 : les données suivent une loi normale
+# p < 0.05 : rejet de l'hypothèse de normalité
+shapiro.test(g2)
+shapiro.test(g3)
+
+
+
+
+```
+
+D’après les graphiques, la distribution de l’amélioration entre le début de l'étude et la semaine 8 dans le groupe d’intensité modérée est asymétrique à droite. La plupart des participants se sont améliorés de 3 à 7 points, mais quatre d’entre eux ont progressé de plus de 14 points et apparaissent comme des valeurs aberrantes sur la boîte à moustaches. Sur le diagramme Q-Q, les points de la queue supérieure s’écartent de la droite de référence de la loi normale. Le test de Shapiro–Wilk le confirme. En effet, sa valeur p est nettement inférieure à 0,05, ce qui indique que l’hypothèse de normalité n’est pas vérifiée pour le groupe d’intensité modérée.
+
+Dans le groupe d’intensité élevée, la distribution de l’amélioration entre le début de l'étude et la semaine 8 est approximativement normale. La plupart des participants se sont améliorés de 5 à 10 points. On observe deux valeurs aberrantes. On remarque un participant dont le score a diminué et un autre qui a progressé de plus de 15 points. Sur le diagramme Q-Q, la plupart des points sont proches de la droite de référence, ce qui indique une meilleure adéquation à la loi normale que dans le groupe d’intensité modérée. Le test de Shapiro–Wilk va dans le même sens (p = 0,1405, supérieure à 0,05). Ainsi, on a rien qui nous permet de rejeter l’hypothèse de normalité pour le groupe 3. Globalement, les deux groupes diffèrent à la fois par la forme et par la position de leur distribution.
+
+```{r}
+# Les deux tests sont exécutés une seule fois et dans le même sens du contraste :
+# changement du groupe 3 moins changement du groupe 2.
+welch_q5 <- t.test(niveau3_chg, niveau2, var.equal = FALSE)
+wilcox_q5 <- wilcox.test(
+  niveau3_chg,
+  niveau2,
+  exact = FALSE,
+  conf.int = TRUE
+)
+
+welch_q5
+wilcox_q5
+```
+
+Le test de Welch compare les moyennes des deux groupes indépendants sans supposer l’égalité de leurs variances. La différence observée (groupe 3 moins groupe 2) est de **1,97 point**. Les moyennes sont de **7,89 points** au niveau 3 et de **5,92 points** au niveau 2. Le test donne *t* = **1,93** et *p* = **0,058**. Son intervalle de confiance à 95 % pour la différence (groupe 3 − groupe 2) va de **−0,07 à 4,02 points**. Puisque cet intervalle contient zéro et que la valeur-p dépasse 0,05, les données ne fournissent pas suffisamment de preuves d’une différence des moyennes au seuil de 5 %. L’écart observé est d’environ 2 points sur une échelle de 100, mais sans seuil défini à l’avance pour une différence pratiquement importante, on ne peut pas conclure que cet écart est négligeable.
+
+Le test de Wilcoxon-Mann-Whitney compare les rangs des changements entre groupes. Il donne *W* = **668** et *p* = **0,00130**. Son estimation du décalage de Hodges-Lehmann est de **2,80 points**, avec un intervalle de confiance à 95 % de **\[1,20; 3,90\]**. Cette estimation n’est pas une différence de moyennes. En effet, elle résume les différences croisées entre observations des deux groupes. On peut l’interpréter comme un décalage de localisation si les distributions ont des formes comparables. En réalité, les graphiques révèlent une asymétrie et des valeurs extrêmes, principalement au niveau 2. Par conséquent, le test de Wilcoxon peut mettre en évidence des différences de rangs et de forme plutôt qu’un simple décalage entre les médianes.
+
+Au seuil de **5 %**, Welch ne rejette pas l’hypothèse nulle, tandis que Wilcoxon la rejette. La comparaison porte sur des quantités différentes. Une décision différente ne signifie pas nécessairement qu’une méthode est préférable.
+
+Welch et Wilcoxon ne testent donc pas exactement la même quantité. En fait, le premier porte sur la différence des moyennes, le second sur les rangs et un décalage de localisation sous des hypothèses de forme. Si leurs valeurs-p ou leurs décisions au seuil de 5 % sont différentes, cela ne suffit pas à déclarer une méthode supérieure. Il est important de prendre en compte les estimations, leurs intervalles de confiance, la forme des courbes de distribution et l’ampleur pratique de l’écart. Il ne faut pas oublier l’échelle de 0 à 100 et l’absence de seuil pratique de pertinence défini.
 
 # Question 6 : Les résultats de la formation intensive se retrouvent-ils dans une nouvelle cohorte ?
 
 ## Cohorte indépendante de validation et bootstrap
 
 ```{r}
-set.seed(20261119)
-B <- 10000L
+set.seed(2026)
+B <- 6000L
 
 # Le bootstrap tire des personnes avec remise. Puisque le changement est calculé
 # au niveau individuel, rééchantillonner ces changements revient à rééchantillonner
@@ -497,9 +665,17 @@ tibble(
   borne_inf_95 = ic_boot[1],
   borne_sup_95 = ic_boot[2],
   repetitions = B,
-  graine = 20261119
+  graine = 2026
 ) |>
-  kable(digits = 2)
+  rename(
+    `Nombre de personnes` = n,
+    Médiane = mediane,
+    `Borne inférieure, IC à 95 %` = borne_inf_95,
+    `Borne supérieure, IC à 95 %` = borne_sup_95,
+    `Réplications bootstrap` = repetitions,
+    `Graine aléatoire` = graine
+  ) |>
+  kable(digits = 2, caption = "Amélioration médiane dans la cohorte de validation")
 
 tibble(mediane_bootstrap = boot_medianes) |>
   ggplot(aes(mediane_bootstrap)) +
@@ -507,6 +683,7 @@ tibble(mediane_bootstrap = boot_medianes) |>
   geom_vline(xintercept = est_validation, color = "red", linewidth = 1) +
   geom_vline(xintercept = ic_boot, color = "blue", linetype = 2) +
   labs(
+    title = "Distribution bootstrap de la médiane du changement \n dans la cohorte de validation",
     x = "Médiane bootstrap du changement",
     y = "Nombre de réplications"
   ) +
@@ -518,25 +695,153 @@ tibble(
   n = c(length(niveau3$changement_8), nrow(cohorte_validation)),
   mediane_changement = c(est_principale, est_validation)
 ) |>
-  kable(digits = 2)
+  rename(
+    `Médiane du changement` = mediane_changement,
+    `Nombre de personnes` = n
+  ) |>
+  kable(digits = 2, caption = "Médianes du changement dans les deux cohortes")
 ```
 
 L’intervalle percentile décrit l’incertitude de la médiane de la cohorte de validation sous le rééchantillonnage empirique.
 
-**Comparer des médianes de changement définies de la même façon. La proximité des estimations n’établit pas leur égalité (la seconde cohorte aide à vérifier si l'effet ou le comportement du niveau 3 se répète, mais ne permet pas de comparer différents niveaux d'intensité entre eux).**
+```{r}
+# Extraire le changement à la semaine 8 pour 65 personnes
+changement_8_cv <- cohorte_validation$changement_8
+g3 <- etude_principale$changement_8[etude_principale$intensite == "3"]
+
+# Décrire la cohorte
+
+tableau_cohorte <- tibble(
+  Minimum = min(changement_8_cv, na.rm = TRUE),
+  Q1 = quantile(changement_8_cv, 0.25, na.rm = TRUE),
+  Médiane = median(changement_8_cv, na.rm = TRUE),
+  Moyenne = mean(changement_8_cv, na.rm = TRUE),
+  Q3 = quantile(changement_8_cv, 0.75, na.rm = TRUE),
+  Maximum = max(changement_8_cv, na.rm = TRUE),
+  `Écart-type` = sd(changement_8_cv, na.rm = TRUE),
+  IQR = IQR(changement_8_cv, na.rm = TRUE),
+  `Moyenne - Médiane` = mean(changement_8_cv, na.rm = TRUE) - median(changement_8_cv, na.rm = TRUE),
+  `Améliorés (> 0)` = sum(changement_8_cv > 0, na.rm = TRUE)  #nombre de personnes améliorées
+)
+
+# Affichage propre en tableau
+kable(tableau_cohorte, digits = 2, caption = "Statistiques descriptives de la cohorte de validation")
+
+# Graphiques
+par(mfrow = c(1,3))
+hist(changement_8_cv, main = "Cohorte de validation", xlab = "Changement à la semaine 8", ylab = "Fréquence")
+boxplot(
+  changement_8_cv,
+  names = "Validation",
+  main = "Cohorte de validation",
+  xlab = "Cohorte",
+  ylab = "Changement du score (semaine 8 − initial, points)"
+)
+qqnorm(changement_8_cv, main = "Diagramme Q-Q, Cohorte de validation", xlab = "Quantiles théoriques", ylab = "Quantiles de l'échantillon"); qqline(changement_8_cv, col = "red")
+```
+
+La cohorte de validation comprend **65 participants** ayant suivi le programme intensif (niveau 3). Nous avons calculé, pour chacun d’eux, la variation du score entre le début de l'étude et la semaine 8. Dans cet échantillon, tous les participants se sont améliorés. En effet, la plus faible augmentation est de **2,2 points** et la plus forte de **23,6 points**. La médiane de la variation est de **7,6 points** et la moyenne de **8,2 points**. La moyenne est donc légèrement supérieure à la médiane, ce qui correspond à l’histogramme asymétrique à droite.
+
+La plupart des participants se situent entre 5 et 10 points. La boîte à moustaches identifie plusieurs valeurs aberrantes supérieures à 16 dans la queue supérieure. Le diagramme Q-Q montre que la plupart des points sont proches de la droite de normalité, à l’exception des points de la partie supérieure. Comme les valeurs aberrantes gonflent la moyenne, nous avons choisi la médiane comme mesure statistique de l’amélioration.
+
+Nous avons utilisé la méthode du bootstrap : **6 000 échantillons** de taille 65 ont été tirés avec remise parmi les participants observés, et la médiane de chacun a été calculée. L’unité de rééchantillonnage est le participant. Une seule graine (`set.seed(2026)`) est fixée avant les tirages et les rééchantillonnages de validation sont générés en premier, puis ceux du groupe de niveau 3 de l’étude principale. Pour chaque cohorte, l’intervalle de confiance à 95 % est construit à partir des 2,5e et 97,5e percentiles. L’amélioration médiane estimée dans la nouvelle cohorte est de **7,6 points**, avec un intervalle bootstrap à 95 % de **6,8 à 8,5 points**. Cet intervalle a une largeur de **1,7 point** et indique une estimation relativement précise pour cette cohorte.
+
+Le graphique présente la distribution bootstrap de l’amélioration médiane dans la nouvelle cohorte. La plage centrale de 90 % des médianes bootstrap, définie par les 5e et 95e percentiles, va de **6,9 à 8,1 points**. Environ **88,7 %** des estimations se situent entre 6,9 et 7,9 points. L’intervalle de confiance à 95 % va de **6,7 à 8,5 points**. La médiane bootstrap se situe près de la médiane observée, ce qui est attendu, mais cela ne suffit pas à conclure à l’absence de biais. L’histogramme montre également des pics distincts plutôt qu’une courbe parfaitement lisse.
+
+```{r}
+# Rééchantillonnage bootstrap de la médiane du changement à la semaine 8 pour le groupe de niveau 3
+boot_median_g3 <- replicate(B, median(sample(g3, replace = TRUE)))
+ci_g3 <- quantile(boot_median_g3, c(0.025, 0.975))
+tibble(
+  `Médiane observée` = median(g3),
+  `Borne inférieure, IC à 95 %` = ci_g3[1],
+  `Borne supérieure, IC à 95 %` = ci_g3[2]
+) |>
+  kable(
+    digits = 2,
+    caption = "Médiane du changement et intervalle bootstrap, groupe de niveau 3"
+  )
+
+ggplot(data.frame(median_boot = boot_median_g3), aes(median_boot)) +
+  geom_histogram(bins = 35, color = "white") +
+  geom_vline(xintercept = median(g3), color = "red", linewidth = 1) +
+  geom_vline(xintercept = ci_g3, color = "blue", linetype = 2) +
+  labs(title = "Distribution bootstrap de la médiane du changement (groupe de niveau 3)",
+       x = "Médiane bootstrap du changement",
+       y = "Nombre de réplications") +
+  theme_minimal()
+
+# Fonction pour résumer les résultats du bootstrap
+resume_boot <- function(x) {
+  tibble(
+    # Calculer l'intervalle à 90 % (entre le 5e et le 95e percentile)
+    borne_5_pct = unname(quantile(x, 0.05)),
+    borne_95_pct = unname(quantile(x, 0.95)),
+    
+    # Trouver la valeur maximale obtenue
+    maximum = max(x),
+    
+    # Calculer le pourcentage de valeurs dans différents intervalles cibles
+    pct_entre_6_9_et_7_9 = 100 * mean(x >= 6.9 & x <= 7.9),
+    pct_entre_6_6_et_7_8 = 100 * mean(x >= 6.6 & x <= 7.8),
+    pct_sous_6_5 = 100 * mean(x < 6.5)
+  )
+}
+
+# Résumer la cohorte de validation 
+resume_boot(boot_medianes) |>
+  mutate(cohorte = "Validation indépendante") |>
+  # Combiner avec le résumé du groupe niveau 3 de l'étude principale
+  bind_rows(
+    resume_boot(boot_median_g3) |>
+      mutate(cohorte = "Étude principale, niveau 3")
+  ) |>
+  # Placer la colonne "cohorte" en premier et afficher le tableau arrondi à 2 décimales
+  select(cohorte, everything()) |>
+  rename(
+    `Borne du 5e percentile` = borne_5_pct,
+    `Borne du 95e percentile` = borne_95_pct,
+    `Valeur maximale` = maximum,
+    `Estimations entre 6,9 et 7,9 (%)` = pct_entre_6_9_et_7_9,
+    `Estimations entre 6,6 et 7,8 (%)` = pct_entre_6_6_et_7_8,
+    `Estimations sous 6,5 (%)` = pct_sous_6_5
+  ) |>
+  kable(
+    digits = 2,
+    caption = "Résumé des distributions bootstrap des médianes de changement"
+  )
+
+```
+
+Pour comparer avec le groupe de niveau 3 de l’étude principale, nous avons appliqué la même procédure, soit même changement individuel, même statistique (la médiane), même nombre de rééchantillonnages et même intervalle percentile à 95 %. La médiane observée est de **7,05 points**, avec un intervalle bootstrap à 95 % de **\[6,55; 8,85\]**.
+
+La plage centrale de 90 % des médianes bootstrap du groupe de niveau 3 va de **6,7 à 8,5 points**. Environ **88 %** des estimations sont entre 6,6 et 7,8 points. La valeur maximale parmi les **6 000 estimations** est de **`r formatC(max(boot_median_g3), format = "f", digits = 1, decimal.mark = ",")` points** et **`r formatC(mean(boot_median_g3 < 6.5) * 100, format = "f", digits = 1, decimal.mark = ",")` %** des estimations sont sous 6,5 points. L’intervalle à 95 % est asymétrique autour de la médiane observée. Sa borne inférieure est à **`r formatC(median(g3) - ci_g3[1], format = "f", digits = 2, decimal.mark = ",")` point** en dessous et sa borne supérieure à **`r formatC(ci_g3[2] - median(g3), format = "f", digits = 2, decimal.mark = ",")` points** au-dessus.
+
+Les deux cohortes comparent la même quantité, soit la médiane du changement entre le score initial et celui de la semaine 8. Les estimations sont proches : **7,6 points** dans la cohorte de validation et **7,05 points** dans l’étude principale. De plus, leurs intervalles se chevauchent. Elles sont du même ordre de grandeur, mais cette proximité ne démontre pas que les médianes sont égales. La nouvelle cohorte fournit une observation additionnelle du comportement du niveau 3, mais elle ne constitue pas un test formel d’équivalence.
+
+La cohorte de validation n'a que des participants du niveau 3 et n’a pas de groupe comparateur. Elle ne permet donc pas de comparer les quatre niveaux d’intensité ni de vérifier si les gains se maintiennent au-delà de huit semaines. Les deux cohortes montrent des améliorations du même ordre de grandeur, mais les estimations proches et les intervalles qui se chevauchent ne permettent pas de prouver leur égalité ni l’existence d’un lien de causalité entre le programme et ces résultats.
 
 # Question 7 : Quelle recommandation présenteriez-vous au comité ?
 
 ## Discussion critique
 
-À compléter en reliant les résultats aux questions scientifiques. Distinguer localisation, distribution complète, dispersion, changement individuel, comparaison globale des occasions et tendance ordonnée. Discuter les hypothèses, les ex æquo, les valeurs atypiques, les comparaisons multiples, la portée exploratoire et les limites de généralisation et d’inférence causale.
+Les résultats dessinent une tendance encourageante, mais ils ne suffisent pas à établir que le programme est la cause des améliorations. Dans l’étude principale, les changements après huit semaines sont généralement plus élevés aux intensités supérieures. Le groupe 3 se distingue du groupe témoin pour les rangs et la distribution complète des changements. Cependant, le test de Kolmogorov-Smirnov montre que les distributions ne se distinguent pas seulement par leur centre. Après recentrage sur leur médiane, les courbes divergent dans les extrémités. Il faut donc éviter de résumer toute la différence par un unique déplacement typique. Le test de dispersion initial ne détecte pas de différence entre les groupes 0 et 3, mais cela ne prouve pas que leurs dispersions sont identiques.
+
+Chez les personnes du groupe 3, les scores diffèrent globalement entre le début, la semaine 4 et la semaine 8. La comparaison appariée indique **une amélioration entre le début et la semaine 8**, et le graphique nous montre que la médiane progresse aux trois occasions. Les trajectoires individuelles ne sont toutefois pas toutes identiques. La plupart montent, mais certaines personnes progressent peu ou voient leur score diminuer à un moment. Dans l’ensemble des quatre groupes, les tests indiquent une association positive entre l’intensité et l’amélioration. Cette association reste positive lorsqu’on retire une personne à la fois. Elle ne démontre pas que l’intensité plus élevée produit elle-même une amélioration plus forte.
+
+Les analyses répondent à des questions différentes. Les tests de rangs entre groupes portent sur les changements de personnes différentes, tandis que Friedman et Wilcoxon apparié tiennent compte des mesures répétées chez les mêmes personnes. Le test global de Kruskal-Wallis n’identifie pas à lui seul les paires de groupes qui diffèrent. De même, Friedman indique une différence entre les occasions sans établir quelles paires d’occasions se distinguent. Les résultats de Welch et de Wilcoxon pour les groupes 2 et 3 divergent au seuil de 5 %, car ils évaluent des aspects différents des données. Cette divergence ne rend pas automatiquement l’un des tests meilleur. Les estimations, leur incertitude, les formes observées et l’importance pratique doivent être considérées ensemble. Aucun seuil de différence pratiquement importante n’a été fixé pour le score.
+
+Les interprétations doivent aussi tenir compte de la taille limitée des groupes, de l’asymétrie et des valeurs atypiques visibles dans certains changements, ainsi que des ex æquo liés aux scores. La valeur-p du test de Kolmogorov-Smirnov est approximative en présence d’ex æquo. Plusieurs analyses ont été menées pour répondre aux questions de notre projet. Il ne faut pas interpréter les valeurs p comme une preuve isolée. Les analyses par paires ou de sensibilité ne peuvent pas remplacer une stratégie de comparaison déterminée à l’avance.
+
+Pour conclure, la cohorte indépendante apporte un constat descriptif utile. Sa médiane de changement est du même ordre que celle du groupe 3 de l’étude principale, mais son intervalle bootstrap ne prouve pas l’égalité des résultats. Comme elle ne comprend que des personnes du niveau 3, elle ne permet pas de comparer les intensités.
 
 ## Recommandations au comité
 
-1.  **Décision immédiate :** à compléter avec une recommandation proportionnée à la force et à l’incertitude des résultats.
-2.  **Étude ultérieure :** proposer une étude qui améliore l’identification de l’effet causal, la précision et/ou le suivi de la réponse selon l’intensité.
+1.  **Décision immédiate:** Les résultats justifient de **poursuivre l’évaluation du programme** et de considérer le niveau 3 comme une option prometteuse à examiner. Ils ne justifient pas encore de conclure que le niveau 3 est le meilleur choix ni de déployer le programme à grande échelle en affirmant qu’il cause les gains observés. Toute poursuite devrait s’accompagner d’un suivi des résultats, des coûts ainsi que d’une **divulgation** claire sur l'incertitude.
+2.  **Étude ultérieure:** Pour savoir vraiment si le programme améliore les scores et si l’intensité compte, l’idéal serait de mener une étude prospective avec un groupe témoin, et d’assigner les niveaux d’intensité au hasard quand c’est possible. Avant même de commencer, il faudrait fixer le critère principal, ce qu’on considère comme un changement vraiment utile sur le terrain, ainsi que la façon d’analyser les données. Il faudrait aussi réunir assez de participants pour gagner en précision, suivre l’évolution de chacun dans le temps et prolonger l’observation au-delà de huit semaines. Enfin, on pourrait noter qui abandonne et décrire le profil des participants aiderait à savoir à qui ces résultats s’appliquent vraiment.
 
-La conclusion doit intégrer les constats des questions précédentes plutôt que les résumer par une succession de valeurs-p. Elle doit distinguer ce qui est étayé de ce qui reste incertain, rappeler les limites d’interprétation et justifier les deux recommandations.
+\
+Au final, les résultats actuels montrent **une amélioration au fil du temps** et **un lien entre l’intensité et les progrès**, avec des signaux encourageants pour le niveau 3 dans un second groupe. Cela dit, on ne peut pas encore trancher sur le lien de cause à effet, sur l’intensité la plus efficace ni sur la capacité à reproduire ces résultats à plus grande échelle. L'approche la plus prudente est donc de continuer à tester le programme, sans conclure trop vite sur la meilleure intensité tant qu’une étude mieux taillée pour cette question n’a pas été faite.
 
 ## Déclaration d’utilisation de l’IA
 
