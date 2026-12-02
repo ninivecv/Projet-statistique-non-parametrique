@@ -896,7 +896,7 @@ Le tableau @tbl-resume-bootstrap compare les deux cohortes avec la même quantit
 
 La cohorte de validation n’a que des participants du niveau 3 et n’a pas de groupe comparateur. Elle ne permet donc pas de comparer les quatre niveaux d’intensité ni de vérifier si les gains se maintiennent au-delà de huit semaines. Les deux cohortes montrent des améliorations du même ordre de grandeur, mais les estimations proches et les intervalles qui se chevauchent ne permettent pas de prouver leur égalité ni l’existence d’un lien de causalité entre le programme et ces résultats.
 
-# Question 7 : Quelle recommandation présenteriez-vous au comité ?
+# Question 7 : Quelle recommandation présenteriez-vous au comité?
 
 ## Discussion critique
 
