@@ -88,9 +88,51 @@ N.B. : les données sont simulées à des fins pédagogiques.
 
 Le comité souhaite déterminer si les résultats justifient la poursuite du programme, quelle intensité semble la plus prometteuse et quelles incertitudes persistent. Pour éclairer cette décision, nous analysons les scores de compétence, de 0 à 100, recueillis auprès de 120 personnes réparties entre quatre intensités et de 65 nouvelles personnes ayant suivi l’intensité 3. Les données sont simulées à des fins pédagogiques. La cohorte de validation permet d’examiner la reproductibilité des résultats du niveau 3, mais pas de comparer les quatre intensités.
 
-L’étude principale se divise en quatre groupes distincts (intensités 0 à 3), évalués aux semaines 0, 4 et 8. Les changements au sein d’une personne sont appariés, tandis que les comparaisons entre intensités sont indépendantes. La cohorte de validation comprend 65 nouvelles personnes de niveau 3 et ne permet pas de comparer les quatre niveaux.
+Les deux jeux de données répondent à des questions différentes. L’étude principale se divise en quatre groupes distincts (intensités de 0 à 3), évalués aux semaines 0, 4 et 8. Elle permet de comparer les quatre intensités et de suivre l’évolution des compétences dans le temps. Les changements au sein d’une même personne sont appariés, tandis que les comparaisons entre intensités sont indépendantes. De son côté, la cohorte de validation comprend 65 nouvelles personnes de niveau 3. Cette dernière permet d’examiner si les résultats du niveau 3 peuvent être reproduits chez de nouvelles personnes, mais ne permet pas de comparer les quatre niveaux.
 
-Les analyses centrales portent sur les changements entre le début et la semaine 8, l’évolution répétée du groupe de niveau 3 et la reproductibilité descriptive de son amélioration. Les analyses des distributions complètes, de la dispersion et de la sensibilité sont secondaires et interprétées séparément. Les comparaisons additionnelles entre groupes et les analyses de sensibilité sont uniquement exploratoires et les associations avec l’intensité sont observationnelles.
+Ce rapport aborde six questions : (1) quel portrait global se dégage des données; (2) si les participantes et participants au programme intensif diffèrent du groupe témoin; (3) si les compétences évoluent pendant la formation intensive; (4) si une intensité plus élevée est associée à une plus grande amélioration; (5) si les conclusions dépendent des hypothèses de l'analyse; et (6) si les résultats de la formation intensive sont reproduits dans une nouvelle cohorte. La conclusion rassemble ces résultats en une recommandation pour le comité.
+
+# Méthodes
+
+## Approche générale
+
+Toutes les analyses reposent sur des méthodes non paramétriques, à l’exception de la comparaison paramétrique demandée à la question 5. Les tests sont effectués au seuil de signification de 5 %. Comme les scores et les changements contiennent des ex æquo, les tests de rangs utilisent l’approximation asymptotique (`exact = FALSE`). Dans la mesure du possible, nous présentons une estimation accompagnée de son intervalle de confiance à 95 % plutôt que la seule valeur *p*.
+
+Les analyses principales portent sur les changements entre le début de l’étude et la semaine 8, les mesures répétées du groupe de niveau 3 et la reproductibilité descriptive de son amélioration. Les analyses des distributions complètes, de la dispersion et de la sensibilité sont secondaires et appuient les résultats principaux. Les comparaisons supplémentaires entre groupes sont exploratoires. Comme les groupes n’ont pas été constitués par répartition aléatoire, les liens observés avec l’intensité constituent des associations et non des effets causaux.
+
+Le *bootstrap* repose sur 6 000 rééchantillonnages, avec une graine aléatoire fixée à 2026 afin d’assurer la reproductibilité des résultats.
+
+## Méthodes par question
+
+### Description des données (Q1)
+
+Les scores aux trois temps de mesure ainsi que les changements entre le début et la semaine 8 sont illustrés à l’aide de boîtes à moustaches superposées aux observations individuelles, et résumés par les médianes et les quartiles pour chaque groupe d’intensité. La similarité initiale entre les groupes est évaluée visuellement à partir de la proximité des médianes et du chevauchement des distributions.
+
+### Comparaison du niveau 3 avec le groupe témoin (Q2)
+
+Le test de Wilcoxon-Mann-Whitney compare les rangs des changements dans les groupes 0 et 3, et l’estimateur de Hodges-Lehmann (la médiane de toutes les différences intergroupes) mesure l’ampleur du décalage. Ce dernier ne peut être interprété comme une différence de position que si les deux groupes présentent des formes et des dispersions similaires. Nous rapportons également la différence entre les médianes observées, qui constitue une mesure descriptive distincte.
+
+Le test de Kolmogorov-Smirnov compare l’ensemble des distributions au moyen de leurs fonctions de répartition empiriques. Sa valeur *p* est approximative en présence d’ex æquo. Afin d’évaluer la plausibilité d’un modèle de décalage à forme commune, chaque groupe est centré sur sa propre médiane et les fonctions de répartition centrées sont comparées graphiquement.
+
+La dispersion des scores initiaux dans les groupes 0 et 3 est comparée à l’aide du test de Fligner-Killeen. Celui-ci repose sur les écarts à la médiane de chaque groupe, ce qui le rend moins sensible à la non-normalité et aux différences de niveau.
+
+### Évolution au sein du groupe intensif (Q3)
+
+Le test de Friedman, équivalent non paramétrique d’une analyse de variance à mesures répétées, vérifie l’existence d’une différence globale entre les trois temps de mesure tout en tenant compte de la répétition des mesures chez les mêmes personnes. Il n’indique toutefois pas quels temps diffèrent entre eux. La trajectoire est décrite à l’aide de graphiques de profils individuels et de la médiane à chaque temps de mesure.
+
+L’amélioration entre le début de l’étude et la semaine 8 est évaluée au moyen du test des rangs signés de Wilcoxon pour échantillons appariés. Son estimateur de Hodges-Lehmann fournit une amélioration typique, sous l’hypothèse que les différences soient approximativement symétriques.
+
+### Comparaison des quatre intensités (Q4)
+
+Le test de Kruskal-Wallis vérifie l’existence d’une différence globale de changement entre les quatre groupes, sans préciser quels groupes diffèrent ni s’il existe une tendance. L’association ordonnée entre l’intensité et le changement est mesurée à l’aide du $\rho$ de Spearman et du $\tau$ de Kendall. Comme ces deux coefficients ne dépendent que de l’ordre des niveaux d’intensité, un codage de 0 à 3 ou de 1 à 4 donne exactement le même résultat. À titre d’analyse de sensibilité, les deux corrélations sont recalculées en retirant une personne à la fois, afin de vérifier si une seule observation détermine l’association.
+
+### Comparaison paramétrique et non paramétrique (Q5)
+
+Le test de Welch compare les moyennes sans supposer l’égalité des variances. Ses conditions d’application (indépendance et normalité approximative des moyennes échantillonnales) sont vérifiées à l’aide d’histogrammes, de diagrammes quantile-quantile (Q-Q plots), de boîtes à moustaches et du test de Shapiro-Wilk. Le test de Wilcoxon-Mann-Whitney compare les rangs, et son estimateur de Hodges-Lehmann s’interprète comme un décalage de position uniquement si les formes sont similaires. Les deux tests utilisent le contraste niveau 3 moins niveau 2.
+
+### *Bootstrap* pour la cohorte de validation (Q6)
+
+L’amélioration typique est mesurée par le changement médian, puisque les valeurs extrêmes dans la queue supérieure gonflent la moyenne. Son intervalle de confiance à 95 % est obtenu par un *bootstrap* percentile. Les participantes et participants sont rééchantillonnés avec remise 6 000 fois (graine fixée à 2026), et la médiane de chaque échantillon *bootstrap* est calculée. Les rééchantillonnages de la cohorte de validation sont générés en premier, puis la même procédure est appliquée au groupe de niveau 3 de l’étude principale, afin de comparer les deux cohortes à l’aide de la même statistique. Leurs médianes et intervalles sont ensuite comparés de manière descriptive. Le *bootstrap* mesure la précision d’une estimation.
 
 # Question 1 : Quelle image générale se dégage des données ?
 
@@ -111,7 +153,7 @@ etude_principale |>
   kable(caption = "Nombre de personnes dans chaque groupe d’intensité")
 ```
 
-Le tableau @tbl-effectifs présente le nombre de personnes dans chacun des groupes.
+Le tableau @tbl-effectifs présente le nombre de personnes dans chacun des groupes. Rappelons que l'étude principale est divisée en quatre groupes distincts (intensités de 0 à 3), évalués aux semaines 0, 4 et 8. Les changements chez une même personne sont appariés, tandis que les comparaisons entre les intensités sont indépendantes. La cohorte de validation comprend 65 nouvelles personnes au niveau 3 et ne permet pas de comparer les quatre niveaux.
 
 Le changement de chaque personne se calcule en soustrayant son score avant la formation de son score après. Par exemple, si une personne obtient 60 avant et 68 après, son changement est de 68 − 60 = +8 points, ce qui indique une amélioration.
 

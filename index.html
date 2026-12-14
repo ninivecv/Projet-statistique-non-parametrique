@@ -76,6 +76,35 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="index_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
 <link href="index_files/libs/bootstrap/bootstrap-917079515d91bccb85b543faf8aa8bb6.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
 
 </head>
 
@@ -89,6 +118,19 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <ul>
   <li><a href="#résumé-exécutif" id="toc-résumé-exécutif" class="nav-link active" data-scroll-target="#résumé-exécutif">Résumé exécutif</a></li>
   <li><a href="#problématique-et-plan-danalyse" id="toc-problématique-et-plan-danalyse" class="nav-link" data-scroll-target="#problématique-et-plan-danalyse">Problématique et plan d’analyse</a></li>
+  <li><a href="#méthodes" id="toc-méthodes" class="nav-link" data-scroll-target="#méthodes">Méthodes</a>
+  <ul class="collapse">
+  <li><a href="#approche-générale" id="toc-approche-générale" class="nav-link" data-scroll-target="#approche-générale">Approche générale</a></li>
+  <li><a href="#méthodes-par-question" id="toc-méthodes-par-question" class="nav-link" data-scroll-target="#méthodes-par-question">Méthodes par question</a>
+  <ul class="collapse">
+  <li><a href="#description-des-données-q1" id="toc-description-des-données-q1" class="nav-link" data-scroll-target="#description-des-données-q1">Description des données (Q1)</a></li>
+  <li><a href="#comparaison-du-niveau-3-avec-le-groupe-témoin-q2" id="toc-comparaison-du-niveau-3-avec-le-groupe-témoin-q2" class="nav-link" data-scroll-target="#comparaison-du-niveau-3-avec-le-groupe-témoin-q2">Comparaison du niveau 3 avec le groupe témoin (Q2)</a></li>
+  <li><a href="#évolution-au-sein-du-groupe-intensif-q3" id="toc-évolution-au-sein-du-groupe-intensif-q3" class="nav-link" data-scroll-target="#évolution-au-sein-du-groupe-intensif-q3">Évolution au sein du groupe intensif (Q3)</a></li>
+  <li><a href="#comparaison-des-quatre-intensités-q4" id="toc-comparaison-des-quatre-intensités-q4" class="nav-link" data-scroll-target="#comparaison-des-quatre-intensités-q4">Comparaison des quatre intensités (Q4)</a></li>
+  <li><a href="#comparaison-paramétrique-et-non-paramétrique-q5" id="toc-comparaison-paramétrique-et-non-paramétrique-q5" class="nav-link" data-scroll-target="#comparaison-paramétrique-et-non-paramétrique-q5">Comparaison paramétrique et non paramétrique (Q5)</a></li>
+  <li><a href="#bootstrap-pour-la-cohorte-de-validation-q6" id="toc-bootstrap-pour-la-cohorte-de-validation-q6" class="nav-link" data-scroll-target="#bootstrap-pour-la-cohorte-de-validation-q6"><em>Bootstrap</em> pour la cohorte de validation (Q6)</a></li>
+  </ul></li>
+  </ul></li>
   <li><a href="#question-1-quelle-image-générale-se-dégage-des-données" id="toc-question-1-quelle-image-générale-se-dégage-des-données" class="nav-link" data-scroll-target="#question-1-quelle-image-générale-se-dégage-des-données">Question 1 : Quelle image générale se dégage des données ?</a>
   <ul class="collapse">
   <li><a href="#données-et-aperçu-descriptif" id="toc-données-et-aperçu-descriptif" class="nav-link" data-scroll-target="#données-et-aperçu-descriptif">Données et aperçu descriptif</a></li>
@@ -186,8 +228,47 @@ Avertissement
 <section id="problématique-et-plan-danalyse" class="level1">
 <h1>Problématique et plan d’analyse</h1>
 <p>Le comité souhaite déterminer si les résultats justifient la poursuite du programme, quelle intensité semble la plus prometteuse et quelles incertitudes persistent. Pour éclairer cette décision, nous analysons les scores de compétence, de 0 à 100, recueillis auprès de 120 personnes réparties entre quatre intensités et de 65 nouvelles personnes ayant suivi l’intensité 3. Les données sont simulées à des fins pédagogiques. La cohorte de validation permet d’examiner la reproductibilité des résultats du niveau 3, mais pas de comparer les quatre intensités.</p>
-<p>L’étude principale se divise en quatre groupes distincts (intensités 0 à 3), évalués aux semaines 0, 4 et 8. Les changements au sein d’une personne sont appariés, tandis que les comparaisons entre intensités sont indépendantes. La cohorte de validation comprend 65 nouvelles personnes de niveau 3 et ne permet pas de comparer les quatre niveaux.</p>
-<p>Les analyses centrales portent sur les changements entre le début et la semaine 8, l’évolution répétée du groupe de niveau 3 et la reproductibilité descriptive de son amélioration. Les analyses des distributions complètes, de la dispersion et de la sensibilité sont secondaires et interprétées séparément. Les comparaisons additionnelles entre groupes et les analyses de sensibilité sont uniquement exploratoires et les associations avec l’intensité sont observationnelles.</p>
+<p>Les deux jeux de données répondent à des questions différentes. L’étude principale se divise en quatre groupes distincts (intensités de 0 à 3), évalués aux semaines 0, 4 et 8. Elle permet de comparer les quatre intensités et de suivre l’évolution des compétences dans le temps. Les changements au sein d’une même personne sont appariés, tandis que les comparaisons entre intensités sont indépendantes. De son côté, la cohorte de validation comprend 65 nouvelles personnes de niveau 3. Cette dernière permet d’examiner si les résultats du niveau 3 peuvent être reproduits chez de nouvelles personnes, mais ne permet pas de comparer les quatre niveaux.</p>
+<p>Ce rapport aborde six questions : (1) quel portrait global se dégage des données; (2) si les participantes et participants au programme intensif diffèrent du groupe témoin; (3) si les compétences évoluent pendant la formation intensive; (4) si une intensité plus élevée est associée à une plus grande amélioration; (5) si les conclusions dépendent des hypothèses de l’analyse; et (6) si les résultats de la formation intensive sont reproduits dans une nouvelle cohorte. La conclusion rassemble ces résultats en une recommandation pour le comité.</p>
+</section>
+<section id="méthodes" class="level1">
+<h1>Méthodes</h1>
+<section id="approche-générale" class="level2">
+<h2 class="anchored" data-anchor-id="approche-générale">Approche générale</h2>
+<p>Toutes les analyses reposent sur des méthodes non paramétriques, à l’exception de la comparaison paramétrique demandée à la question 5. Les tests sont effectués au seuil de signification de 5 %. Comme les scores et les changements contiennent des ex æquo, les tests de rangs utilisent l’approximation asymptotique (<code>exact = FALSE</code>). Dans la mesure du possible, nous présentons une estimation accompagnée de son intervalle de confiance à 95 % plutôt que la seule valeur <em>p</em>.</p>
+<p>Les analyses principales portent sur les changements entre le début de l’étude et la semaine 8, les mesures répétées du groupe de niveau 3 et la reproductibilité descriptive de son amélioration. Les analyses des distributions complètes, de la dispersion et de la sensibilité sont secondaires et appuient les résultats principaux. Les comparaisons supplémentaires entre groupes sont exploratoires. Comme les groupes n’ont pas été constitués par répartition aléatoire, les liens observés avec l’intensité constituent des associations et non des effets causaux.</p>
+<p>Le <em>bootstrap</em> repose sur 6 000 rééchantillonnages, avec une graine aléatoire fixée à 2026 afin d’assurer la reproductibilité des résultats.</p>
+</section>
+<section id="méthodes-par-question" class="level2">
+<h2 class="anchored" data-anchor-id="méthodes-par-question">Méthodes par question</h2>
+<section id="description-des-données-q1" class="level3">
+<h3 class="anchored" data-anchor-id="description-des-données-q1">Description des données (Q1)</h3>
+<p>Les scores aux trois temps de mesure ainsi que les changements entre le début et la semaine 8 sont illustrés à l’aide de boîtes à moustaches superposées aux observations individuelles, et résumés par les médianes et les quartiles pour chaque groupe d’intensité. La similarité initiale entre les groupes est évaluée visuellement à partir de la proximité des médianes et du chevauchement des distributions.</p>
+</section>
+<section id="comparaison-du-niveau-3-avec-le-groupe-témoin-q2" class="level3">
+<h3 class="anchored" data-anchor-id="comparaison-du-niveau-3-avec-le-groupe-témoin-q2">Comparaison du niveau 3 avec le groupe témoin (Q2)</h3>
+<p>Le test de Wilcoxon-Mann-Whitney compare les rangs des changements dans les groupes 0 et 3, et l’estimateur de Hodges-Lehmann (la médiane de toutes les différences intergroupes) mesure l’ampleur du décalage. Ce dernier ne peut être interprété comme une différence de position que si les deux groupes présentent des formes et des dispersions similaires. Nous rapportons également la différence entre les médianes observées, qui constitue une mesure descriptive distincte.</p>
+<p>Le test de Kolmogorov-Smirnov compare l’ensemble des distributions au moyen de leurs fonctions de répartition empiriques. Sa valeur <em>p</em> est approximative en présence d’ex æquo. Afin d’évaluer la plausibilité d’un modèle de décalage à forme commune, chaque groupe est centré sur sa propre médiane et les fonctions de répartition centrées sont comparées graphiquement.</p>
+<p>La dispersion des scores initiaux dans les groupes 0 et 3 est comparée à l’aide du test de Fligner-Killeen. Celui-ci repose sur les écarts à la médiane de chaque groupe, ce qui le rend moins sensible à la non-normalité et aux différences de niveau.</p>
+</section>
+<section id="évolution-au-sein-du-groupe-intensif-q3" class="level3">
+<h3 class="anchored" data-anchor-id="évolution-au-sein-du-groupe-intensif-q3">Évolution au sein du groupe intensif (Q3)</h3>
+<p>Le test de Friedman, équivalent non paramétrique d’une analyse de variance à mesures répétées, vérifie l’existence d’une différence globale entre les trois temps de mesure tout en tenant compte de la répétition des mesures chez les mêmes personnes. Il n’indique toutefois pas quels temps diffèrent entre eux. La trajectoire est décrite à l’aide de graphiques de profils individuels et de la médiane à chaque temps de mesure.</p>
+<p>L’amélioration entre le début de l’étude et la semaine 8 est évaluée au moyen du test des rangs signés de Wilcoxon pour échantillons appariés. Son estimateur de Hodges-Lehmann fournit une amélioration typique, sous l’hypothèse que les différences soient approximativement symétriques.</p>
+</section>
+<section id="comparaison-des-quatre-intensités-q4" class="level3">
+<h3 class="anchored" data-anchor-id="comparaison-des-quatre-intensités-q4">Comparaison des quatre intensités (Q4)</h3>
+<p>Le test de Kruskal-Wallis vérifie l’existence d’une différence globale de changement entre les quatre groupes, sans préciser quels groupes diffèrent ni s’il existe une tendance. L’association ordonnée entre l’intensité et le changement est mesurée à l’aide du <span class="math inline">\(\rho\)</span> de Spearman et du <span class="math inline">\(\tau\)</span> de Kendall. Comme ces deux coefficients ne dépendent que de l’ordre des niveaux d’intensité, un codage de 0 à 3 ou de 1 à 4 donne exactement le même résultat. À titre d’analyse de sensibilité, les deux corrélations sont recalculées en retirant une personne à la fois, afin de vérifier si une seule observation détermine l’association.</p>
+</section>
+<section id="comparaison-paramétrique-et-non-paramétrique-q5" class="level3">
+<h3 class="anchored" data-anchor-id="comparaison-paramétrique-et-non-paramétrique-q5">Comparaison paramétrique et non paramétrique (Q5)</h3>
+<p>Le test de Welch compare les moyennes sans supposer l’égalité des variances. Ses conditions d’application (indépendance et normalité approximative des moyennes échantillonnales) sont vérifiées à l’aide d’histogrammes, de diagrammes quantile-quantile (Q-Q plots), de boîtes à moustaches et du test de Shapiro-Wilk. Le test de Wilcoxon-Mann-Whitney compare les rangs, et son estimateur de Hodges-Lehmann s’interprète comme un décalage de position uniquement si les formes sont similaires. Les deux tests utilisent le contraste niveau 3 moins niveau 2.</p>
+</section>
+<section id="bootstrap-pour-la-cohorte-de-validation-q6" class="level3">
+<h3 class="anchored" data-anchor-id="bootstrap-pour-la-cohorte-de-validation-q6"><em>Bootstrap</em> pour la cohorte de validation (Q6)</h3>
+<p>L’amélioration typique est mesurée par le changement médian, puisque les valeurs extrêmes dans la queue supérieure gonflent la moyenne. Son intervalle de confiance à 95 % est obtenu par un <em>bootstrap</em> percentile. Les participantes et participants sont rééchantillonnés avec remise 6 000 fois (graine fixée à 2026), et la médiane de chaque échantillon <em>bootstrap</em> est calculée. Les rééchantillonnages de la cohorte de validation sont générés en premier, puis la même procédure est appliquée au groupe de niveau 3 de l’étude principale, afin de comparer les deux cohortes à l’aide de la même statistique. Leurs médianes et intervalles sont ensuite comparés de manière descriptive. Le <em>bootstrap</em> mesure la précision d’une estimation.</p>
+</section>
+</section>
 </section>
 <section id="question-1-quelle-image-générale-se-dégage-des-données" class="level1">
 <h1>Question 1 : Quelle image générale se dégage des données ?</h1>
@@ -246,7 +327,7 @@ Table&nbsp;1: Nombre de personnes dans chaque groupe d’intensité
 </figure>
 </div>
 </div>
-<p>Le tableau <a href="#tbl-effectifs" class="quarto-xref">Table&nbsp;1</a> présente le nombre de personnes dans chacun des groupes.</p>
+<p>Le tableau <a href="#tbl-effectifs" class="quarto-xref">Table&nbsp;1</a> présente le nombre de personnes dans chacun des groupes. Rappelons que l’étude principale est divisée en quatre groupes distincts (intensités de 0 à 3), évalués aux semaines 0, 4 et 8. Les changements chez une même personne sont appariés, tandis que les comparaisons entre les intensités sont indépendantes. La cohorte de validation comprend 65 nouvelles personnes au niveau 3 et ne permet pas de comparer les quatre niveaux.</p>
 <p>Le changement de chaque personne se calcule en soustrayant son score avant la formation de son score après. Par exemple, si une personne obtient 60 avant et 68 après, son changement est de 68 − 60 = +8 points, ce qui indique une amélioration.</p>
 <p>Pour le bootstrap, on tire au hasard des personnes en gardant ensemble leurs mesures avant et après. On ne mélange pas séparément les scores de départ et d’arrivée, car chaque paire correspond à une même personne.</p>
 </section>
